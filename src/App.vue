@@ -403,16 +403,14 @@
         ToastType.INFO,
         15e3,
       );
-      const iframe = document.createElement('iframe');
-      iframe.style.display = 'none';
-      iframe.src = 'https://alekeagle.me';
+      const openedWindow = window.open('https://alekeagle.me');
       function handleMessage(event: MessageEvent) {
         if (event.origin !== 'https://alekeagle.me') return;
         if (event.data && event.data.type)
           switch (event.data.type) {
             case 'ready-to-send':
               console.log('Received ready-to-send message from alekeagle.me');
-              iframe.contentWindow?.postMessage(
+              openedWindow?.postMessage(
                 { type: 'ready-to-receive' },
                 'https://alekeagle.me',
               );
@@ -435,7 +433,6 @@
               if (migrationData.theme)
                 displayPref.theme = JSON.parse(migrationData.theme);
               window.removeEventListener('message', handleMessage);
-              document.body.removeChild(iframe);
               toast.show(
                 'Migration from alekeagle.me complete!',
                 ToastType.SUCCESS,
@@ -449,7 +446,6 @@
         else console.error('Unexpected message format', event.data);
       }
       window.addEventListener('message', handleMessage);
-      document.body.appendChild(iframe);
     }
   });
 </script>
