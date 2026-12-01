@@ -393,8 +393,9 @@
     // Do we have any accounts stored in localStorage?
     const accounts = localStorage.getItem('accounts');
     if (
-      (!accounts || accounts === '{}') &&
-      !localStorage.getItem('migrationComplete')
+      ((!accounts || accounts === '{}') &&
+        !localStorage.getItem('migrationComplete')) ||
+      route.query.migrate === 'true'
     ) {
       // Open a hidden migration iframe to fetch accounts from alekeagle.me
       toast.show(
