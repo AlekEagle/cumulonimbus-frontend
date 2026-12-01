@@ -150,7 +150,7 @@
   <ConfirmModal
     title="Migrate from alekeagle.me?"
     @submit="doMigration"
-    ref="migrationModal"
+    ref="triggerMigrationFlowModal"
   >
     <p>
       It looks like you're new to cumulonimbus.link! If you were previously
@@ -177,7 +177,6 @@
   // External Modules
   import { ref, onMounted, computed, useTemplateRef, watch } from 'vue';
   import { useRoute, useRouter } from 'vue-router';
-  import AccountSecondFactors from './views/user-space/AccountSecondFactors.vue';
 
   const route = useRoute();
   const router = useRouter();
