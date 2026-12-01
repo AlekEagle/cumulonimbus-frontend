@@ -418,21 +418,17 @@
             case 'migration-data':
               const migrationData = event.data;
               if (migrationData.accounts)
-                localStorage.setItem('accounts', migrationData.accounts);
+                user.accounts = JSON.parse(migrationData.accounts);
               if (migrationData.selectedUser)
-                localStorage.setItem(
-                  'selectedUser',
-                  migrationData.selectedUser,
-                );
+                user.switchAccount(JSON.parse(migrationData.selectedUser));
               if (migrationData.hour12)
-                localStorage.setItem('hour12', migrationData.hour12);
+                displayPref.hour12 = JSON.parse(migrationData.hour12);
               if (migrationData.itemsPerPage)
-                localStorage.setItem(
-                  'itemsPerPage',
+                displayPref.itemsPerPage = JSON.parse(
                   migrationData.itemsPerPage,
                 );
               if (migrationData.theme)
-                localStorage.setItem('theme', migrationData.theme);
+                displayPref.theme = JSON.parse(migrationData.theme);
               window.removeEventListener('message', handleMessage);
               document.body.removeChild(iframe);
               toast.show(
