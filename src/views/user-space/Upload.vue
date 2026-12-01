@@ -1,11 +1,4 @@
 <template>
-  <h1>Upload</h1>
-  <h2>Do the upload things.</h2>
-
-  <div class="quick-action-buttons-container">
-    <BackButton fallback="/dashboard" />
-  </div>
-
   <EmphasizedBox v-if="!user.account?.user.verifiedAt">
     <h1>Sorry...</h1>
     <h2>But you need to verify your email before you can upload files.</h2>
@@ -18,7 +11,10 @@
       tabindex="0"
     >
       <h1 v-text="dropZoneText" />
-      <h2>Or click to select a file.</h2>
+      <template v-if="file === undefined">
+        <h2>Or click to select a file.</h2>
+        <h2>You can also paste if you're cool.</h2>
+      </template>
     </div>
     <div class="upload-buttons-container">
       <button :disabled="!file" @click="file = undefined">Deselect File</button>
@@ -31,6 +27,7 @@
         />
         <button v-else @click="inNewTab">Open in new tab</button>
       </template>
+      <BackButton fallback="/dashboard" />
     </div>
   </EmphasizedBox>
   <FullscreenLoadingMessage ref="fsm">
@@ -55,7 +52,7 @@
   import { cumulonimbusOptions, userStore } from '$/user.js';
 
   // External Modules
-  import { computed, ref, onMounted } from 'vue';
+  import { computed, ref, onMounted, onBeforeUnmount } from 'vue';
   import { useClipboard, useDropZone, useFileDialog } from '@vueuse/core';
   import { useRouter } from 'vue-router';
 
@@ -256,6 +253,23 @@
     window.open(uploadData.value!.url, '_blank');
   }
 
+  function onPaste(e: ClipboardEvent) {
+    // Take pasted content and turn it into a file
+    const pastedContent = e.clipboardData?.items[0];
+    if (!pastedContent) return;
+    switch (pastedContent.kind) {
+      case 'file':
+        file.value = pastedContent.getAsFile()!;
+        break;
+      case 'string':
+        pastedContent.getAsString((data) => {
+          file.value = new File([data], 'Pasted Text.txt', {
+            type: pastedContent.type,
+          });
+        });
+    }
+  }
+
   async function uploadFromShareTarget() {
     // If the user is coming from a share target, we will automatically upload the file.
     if (router.currentRoute.value.query['shared-file'] === null) {
@@ -269,7 +283,14 @@
       await uploadFile();
       shareTargetCache.delete('/shared-file');
     }
+
+    // Register onPaste event handler
+    document.addEventListener('paste', onPaste);
   }
+
+  onBeforeUnmount(() => {
+    document.removeEventListener('paste', onPaste);
+  });
 
   onMounted(uploadFromShareTarget);
 </script>
@@ -278,20 +299,18 @@
   .file-drop-zone {
     cursor: pointer;
     margin: 10px 15px;
-    border: 1px solid var(--ui-border);
-    background-color: var(--ui-background);
+    border: 1px solid var(--look-page-text);
+    background-color: var(--look-page);
     border-radius: 10px;
     padding: 10px 15px;
-    transition:
-      border 0.25s,
-      background-color 0.25s;
+    transition: filter 0.25s;
     outline: none;
+    text-align: center;
   }
 
   .file-drop-zone:focus,
   .file-drop-zone:hover {
-    border: 1px solid var(--ui-border-hover);
-    background-color: var(--ui-background-hover);
+    filter: brightness(1.5);
   }
 
   .upload-buttons-container {
@@ -299,7 +318,12 @@
     grid: auto / 1fr;
   }
 
-  .upload-buttons-container button {
+  .upload-buttons-container button,
+  .upload-buttons-container a button {
     margin: 5px;
+  }
+
+  .upload-buttons-container a button {
+    width: stretch;
   }
 </style>

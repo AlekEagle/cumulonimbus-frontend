@@ -194,7 +194,7 @@
   import Cumulonimbus from 'cumulonimbus-wrapper';
   import infoIcon from '!/images/info.svg';
   import toDateString from '#/toDateString.js';
-  import backWithFallback from '#/routerBackWithFallback.js';
+  import useBackWithFallback from '#/useBackWithFallback.js';
   import defaultErrorHandler from '#/defaultErrorHandler.js';
 
   // Store Modules
@@ -210,6 +210,7 @@
     toast = toastStore(),
     router = useRouter(),
     user = userStore(),
+    backWithFallback = useBackWithFallback(),
     selecting = ref(false),
     selected = ref<string[]>([]),
     page = ref(0),
@@ -259,7 +260,7 @@
           switch (e.code) {
             case 'INVALID_USER_ERROR':
               toast.show('This user does not exist.');
-              backWithFallback(router, '/staff/users', true);
+              backWithFallback('/staff/users', true);
           }
         }
       } else {

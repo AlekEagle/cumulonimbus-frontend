@@ -160,7 +160,7 @@
     align-self: stretch;
     justify-self: stretch;
     text-align: center;
-    font-family: var(--font-body);
+    font-family: var(--font-standard);
     font-size: 18px;
     padding: 0 5px;
   }

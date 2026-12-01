@@ -38,7 +38,7 @@ const pwaOptions: Partial<VitePWAOptions> = {
   },
   srcDir: 'src',
   filename: 'sw.ts',
-  injectRegister: 'script',
+  injectRegister: false,
   devOptions: {
     enabled: true,
     type: 'module',
@@ -197,4 +197,8 @@ export function createConfig(overrides: EnvOverrides = {}): UserConfig {
   };
 }
 
-export default defineConfig(createConfig());
+export default defineConfig(
+  createConfig({
+    mode: 'production',
+  }),
+);

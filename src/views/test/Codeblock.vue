@@ -33,6 +33,21 @@ hello block with line numbers
 hello</pre
     >
   </Code>
+  <br />
+  <Code :raw-text="rawTextShort" inline />
+  <br />
+  <br />
+  <Code :raw-text="rawTextLineBreaks" />
+  <br />
+  <Code :raw-text="rawTextLineBreaks" line-numbers />
+  <br />
+  <Code :raw-text="rawTextLongLines" />
+  <br />
+  <Code :raw-text="rawTextLongLines" line-numbers />
+  <br />
+  <Code :raw-text="rawTextLongLines" allow-wrapping />
+  <br />
+  <Code :raw-text="rawTextLongLines" allow-wrapping line-numbers />
 </template>
 
 <script setup lang="ts">
@@ -47,4 +62,9 @@ hello</pre
 
   // External Modules
   // No External Modules to import here.
+
+  const rawTextShort = 'short raw text',
+    rawTextLineBreaks = 'line 1\nline 2\nline 3',
+    rawTextLongLines =
+      'this is a very long line of text that should wrap properly when allow-wrapping is enabled this is a very long line of text that should wrap properly when allow-wrapping is enabled this is a very long line of text that should wrap properly when allow-wrapping is enabled this is a very long line of text that should wrap properly when allow-wrapping is enabled\nthis is a very long line of text that should wrap properly when allow-wrapping is enabled this is a very long line of text that should wrap properly when allow-wrapping is enabled this is a very long line of text that should wrap properly when allow-wrapping is enabled this is a very long line of text that should wrap properly when allow-wrapping is enabled';
 </script>

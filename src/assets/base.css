@@ -124,7 +124,7 @@ html.dark-mode {
   --look-button: #ffffff;
   --look-button-border: #0d4f86;
   --look-button-text: #0d4f86;
-  --look-button-hover: #e8f4fc;
+  --look-button-hover: #b0e0ff;
 
   --look-switch-text: #dce7f2;
   --look-switch-track: #0d4f86;
@@ -243,6 +243,14 @@ button {
   background: var(--look-button);
   color: var(--look-button-text);
   border-color: var(--look-button-border);
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+a button {
+  margin: 0;
 }
 
 input[type='color'] {
@@ -276,24 +284,39 @@ input[type='color']::-webkit-color-swatch-wrapper {
 }
 
 input[type='text']:hover:enabled,
+input[type='text']:focus:enabled,
 input[type='number']:hover:enabled,
+input[type='number']:focus:enabled,
 input[type='password']:hover:enabled,
+input[type='password']:focus:enabled,
 input[type='email']:hover:enabled,
+input[type='email']:focus:enabled,
 input[type='url']:hover:enabled,
+input[type='url']:focus:enabled,
 input[type='tel']:hover:enabled,
+input[type='tel']:focus:enabled,
 input[type='search']:hover:enabled,
+input[type='search']:focus:enabled,
 input[type='date']:hover:enabled,
+input[type='date']:focus:enabled,
 input[type='time']:hover:enabled,
+input[type='time']:focus:enabled,
 input[type='datetime-local']:hover:enabled,
+input[type='datetime-local']:focus:enabled,
 input[type='month']:hover:enabled,
+input[type='month']:focus:enabled,
 input[type='week']:hover:enabled,
+input[type='week']:focus:enabled,
 input[type='color']:hover:enabled,
+input[type='color']:focus:enabled,
 textarea:hover:enabled,
-select:hover:enabled {
+select:hover:enabled,
+select:focus:enabled {
   background: var(--look-text-field-hover);
 }
 
-button:hover:enabled {
+button:hover:enabled,
+button:focus:enabled {
   background: var(--look-button-hover);
 }
 
@@ -307,6 +330,12 @@ select:disabled {
 button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+a.link-button {
+  text-decoration: none;
+  border-radius: 1.5rem;
+  margin: 0.5rem 0;
 }
 
 /* Universal Opt-In Styles */

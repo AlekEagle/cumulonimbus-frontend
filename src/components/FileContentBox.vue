@@ -30,11 +30,9 @@
           alt="No Preview"
         />
         <!-- PREVIEW FAILED -->
-        <img
+        <span
           v-else-if="previewFailed"
           class="file-content-box-preview no-fit"
-          :src="exclamationMarkIcon"
-          alt="Preview Failed"
         />
         <!-- LOADING -->
         <LoadingSpinner v-else />
@@ -141,6 +139,7 @@
   async function loadImage(tryCount: number = 0) {
     if (tryCount > 3) {
       previewFailed.value = true;
+      return;
     }
     try {
       const thumb = await user.client!.getThumbnail(file!.id);
@@ -228,6 +227,14 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
+  }
+
+  span.file-content-box-preview {
+    display: inline-block;
+
+    height: 100%;
+    background-color: var(--look-dangerous-text);
+    mask: url('!/images/exclamation-mark.svg') center / contain no-repeat;
   }
 
   html.dark-mode .file-content-box-preview.theme-safe {

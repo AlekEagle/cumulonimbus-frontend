@@ -1,77 +1,80 @@
 <template>
-  <h1>File Details</h1>
-  <h2>View and manage this file.</h2>
-  <div class="quick-action-buttons-container">
-    <BackButton fallback="/dashboard/files" />
-    <button
-      @click="deleteFileModal!.show()"
-      :disabled="file.loading || file.errored"
-    >
-      Delete
-    </button>
-    <button
-      @click="onShare"
-      :disabled="
-        (!shareIsSupported && !clipboardIsSupported) ||
-        file.loading ||
-        file.errored
-      "
-      v-text="copied ? 'Copied to clipboard!' : 'Share'"
-    />
-    <button @click="download" :disabled="file.loading || file.errored">
-      Download
-    </button>
-    <button
-      @click="renameFileModal!.show()"
-      :disabled="file.loading || file.errored"
-    >
-      Rename
-    </button>
-    <button
-      @click="editFileExtensionModal!.show()"
-      :disabled="file.loading || file.errored"
-    >
-      Edit Extension
-    </button>
-  </div>
-  <div class="content-box-container">
-    <template v-if="!file.loading">
-      <template v-if="!file.errored">
-        <template v-if="file.data">
-          <ContentBox
-            :title="filename"
-            :src="fileIcon"
-            :to="fileUrl"
-            theme-safe
-            nowrap
-          >
-            <span class="sb-code-label">
-              <p>Saved on Cumulonimbus as:</p>
-              <code v-text="file.data.id" />
-            </span>
-            <span class="sb-code-label">
-              <p>Uploaded:</p>
-              <code v-text="toDateString(new Date(file.data.createdAt))" />
-            </span>
-            <span class="sb-code-label">
-              <p>Last modified:</p>
-              <code v-text="toDateString(new Date(file.data.updatedAt))" />
-            </span>
-            <span class="sb-code-label">
-              <p>Size:</p>
-              <code v-text="size(file.data.size)" />
-            </span>
-            <p>Click me to open the file in a new tab.</p>
-          </ContentBox>
-        </template>
-        <LoadingMessage spinner v-else />
-      </template>
-      <div v-else>
-        <h1>Something went wrong.</h1>
-        <button @click="fetchFile">Retry</button>
+  <div class="side-drawer-container">
+    <SideDrawer>
+      <div class="side-button-container">
+        <BackButton fallback="/dashboard/files" />
+        <button
+          title="Open it in a new tab!"
+          @click="openInNewTab"
+          :disabled="file.loading || file.errored"
+        >
+          Open
+        </button>
+        <button
+          title="Download the file!"
+          @click="download"
+          :disabled="file.loading || file.errored"
+        >
+          Download
+        </button>
+        <button
+          title="Delete the file permanently."
+          @click="deleteFileModal!.show()"
+          :disabled="file.loading || file.errored"
+        >
+          Delete
+        </button>
       </div>
-    </template>
-    <LoadingMessage spinner v-else />
+    </SideDrawer>
+    <div class="side-drawer-companion-content">
+      <h2>File Info</h2>
+      <template v-if="!file.loading">
+        <template v-if="!file.errored">
+          <template v-if="file.data">
+            <div class="container-container">
+              <div class="file-info-container">
+                <div class="file-info-line">
+                  <span>Filename:</span>
+                  <div class="file-info-line-inner">
+                    <button
+                      aria-label="Edit Filename"
+                      @click="renameFileModal!.show()"
+                    >
+                      rename
+                    </button>
+                    <span v-text="filename" />
+                  </div>
+                </div>
+                <div class="file-info-line">
+                  <span>File ID:</span>
+                  <div class="file-info-line-inner">
+                    <button
+                      aria-label="Edit the file's extension"
+                      @click="editFileExtensionModal!.show()"
+                    >
+                      edit extension
+                    </button>
+                    <Code inline :raw-text="file.data!.id" />
+                  </div>
+                </div>
+                <div class="file-info-line">
+                  <span>File Size:</span>
+                  <div class="file-info-line-inner">
+                    <Code inline :raw-text="size(file.data!.size)" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </template>
+          <LoadingMessage spinner v-else />
+        </template>
+        <div v-else>
+          <h1>Something went wrong.</h1>
+          <button @click="fetchFile">Retry</button>
+        </div>
+      </template>
+      <LoadingMessage spinner v-else />
+    </div>
   </div>
   <ConfirmModal
     ref="deleteFileModal"
@@ -92,10 +95,12 @@
       Give the file a new name so you can recognize it easier, or leave it blank
       to reset it.
     </p>
-    <strong
-      >This does not affect the name the file is saved as, it will forever be
-      <code v-text="file.data!.id"
-    /></strong>
+    <p>
+      <strong>
+        This does not affect the name the file is saved as, it will forever be
+        <Code inline :raw-text="file.data!.id" />
+      </strong>
+    </p>
     <br />
     <input
       type="text"
@@ -121,10 +126,12 @@
     <p>
       If Cumulonimbus chose the wrong file extension, you can change it here.
     </p>
-    <strong>
-      This will not affect the file's contents. Any links using the old
-      extension will break and you will have to share the new one.
-    </strong>
+    <p>
+      <strong>
+        This will not affect the file's contents. Any links using the old
+        extension will break and you will have to share the new one.
+      </strong>
+    </p>
     <br />
     <div class="file-extension-container">
       <p @click="extensionInput!.focus()">{{ idNoExtension }}.</p>
@@ -139,7 +146,7 @@
     </div>
   </FormModal>
   <FullscreenLoadingMessage ref="fullscreenLoadingMessage">
-    <h1>Downloading {{ filename }}...</h1>
+    <h1>Downloading...</h1>
     <ProgressBar :progress="progress" />
   </FullscreenLoadingMessage>
 </template>
@@ -147,18 +154,18 @@
 <script lang="ts" setup>
   // Vue Components
   import BackButton from '&/BackButton.vue';
+  import Code from '&/Code.vue';
   import ConfirmModal from '&/ConfirmModal.vue';
-  import ContentBox from '&/ContentBox.vue';
   import FormModal from '&/FormModal.vue';
   import FullscreenLoadingMessage from '&/FullscreenLoadingMessage.vue';
   import LoadingMessage from '&/LoadingMessage.vue';
   import ProgressBar from '&/ProgressBar.vue';
+  import SideDrawer from '&/SideDrawer.vue';
 
   // In-House Modules
-  import backWithFallback from '#/routerBackWithFallback.js';
+  import useBackWithFallback from '#/useBackWithFallback.js';
   import downloadBlob from '#/downloadBlob.js';
   import fetchWithProgress from '#/fetchWithProgress.js';
-  import fileIcon from '!/images/file.svg';
   import size from '#/size.js';
   import toDateString from '#/toDateString.js';
 
@@ -166,7 +173,7 @@
   import { fileStore } from '$/user-space/file.js';
   import { filesStore } from '$/user-space/files.js';
   import { toastStore } from '$/toast.js';
-  import { userStore, cumulonimbusOptions } from '$/user.js';
+  import { userStore } from '$/user.js';
 
   // External Modules
   import { ref, onMounted, computed, watch } from 'vue';
@@ -178,6 +185,7 @@
     file = fileStore(),
     files = filesStore(),
     router = useRouter(),
+    backWithFallback = useBackWithFallback(),
     fileUrl = computed(() => {
       if (file.data) return `${__CDN_BASE_URL__}/${file.data.id}`;
     }),
@@ -210,7 +218,7 @@
       );
       if (!status) {
         await files.getFiles(files.page);
-        await backWithFallback(router, '/dashboard/files', true);
+        await backWithFallback('/dashboard/files', true);
       }
     } catch (e) {
       console.error(e);
@@ -219,6 +227,12 @@
   }
 
   onMounted(fetchFile);
+
+  function openInNewTab() {
+    if (file.data) {
+      window.open(`${__CDN_BASE_URL__}/${file.data.id}`, '_blank');
+    }
+  }
 
   async function renameFile(data: { filename: string }) {
     try {
@@ -279,7 +293,7 @@
         await files.getFiles(files.page);
         fullscreenLoadingMessage.value!.hide();
         await deleteFileModal.value!.hide();
-        await backWithFallback(router, '/dashboard/files', true);
+        await backWithFallback('/dashboard/files', true);
       }
     } catch (e) {
       console.error(e);
@@ -320,7 +334,7 @@
             case 404:
               toast.show('File has been deleted.');
               await files.getFiles(files.page);
-              await backWithFallback(router, '/staff/files', true);
+              await backWithFallback('/staff/files', true);
               break;
             default:
               toast.show('Failed to download file.');
@@ -339,16 +353,98 @@
   }
 </script>
 
-<style>
+<style scoped>
+  .side-drawer-container {
+    display: flex;
+    min-height: 60vh;
+  }
+
+  .side-drawer-companion-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    flex: 1;
+    min-height: 0;
+    padding: 1rem 4rem;
+    text-align: center;
+  }
+
+  .side-button-container {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    padding: 1rem;
+    gap: 1rem;
+    width: stretch;
+  }
+
+  .side-button-container > a,
+  .side-button-container > button,
+  .side-button-container > a :deep(button) {
+    width: stretch;
+  }
+
+  @media (max-width: 768px) {
+    .side-drawer-companion-content {
+      padding: 1rem 0;
+    }
+  }
+
+  .container-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .file-info-container {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+    margin-bottom: 2rem;
+    border: 1px solid var(--look-page-text);
+    padding: 1rem;
+    border-radius: 0.5rem;
+    min-width: 60vw;
+    max-width: 80vw;
+    overflow: auto;
+  }
+
+  .file-info-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+    width: stretch;
+  }
+
+  .file-info-line span {
+    font-weight: bold;
+    font-size: 1.25rem;
+    color: var(--look-page-text);
+    margin-right: 0.5rem;
+  }
+
+  .file-info-line button {
+    color: var(--look-page-text);
+    text-decoration: underline;
+    margin-left: 0.5rem;
+    padding: 0;
+    margin: 0 0.5rem 0 0;
+    background: none;
+    border: none;
+  }
+
   .file-extension-container {
     padding: 0;
     width: fit-content;
     border-radius: 10px;
-    border: 1px solid var(--ui-border);
-    background-color: var(--ui-background);
+    border: 1px solid var(--look-text-field-border);
+    background-color: var(--look-text-field);
     transition:
-      background-color 0.25s,
-      border 0.25s;
+      background-color var(--theme-switch-time) ease,
+      opacity var(--theme-switch-time) ease;
     margin: 10px auto 0;
     display: inline-flex;
     flex-direction: row;
@@ -359,14 +455,12 @@
 
   .file-extension-container:hover:not(.disabled),
   .file-extension-container:focus-within:not(.disabled) {
-    background-color: var(--ui-background-hover);
-    border: 1px solid var(--ui-border-hover);
+    background-color: var(--look-text-field-hover);
   }
 
   .file-extension-container.disabled {
     cursor: not-allowed;
-    border: 1px solid var(--ui-border-disabled);
-    background-color: var(--ui-background-disabled);
+    opacity: 0.5;
   }
 
   .file-extension-container p {
@@ -383,11 +477,11 @@
     text-align: left;
     border: none;
     background-color: transparent;
+    border-radius: 0;
   }
 
   .file-extension-container input:focus,
   .file-extension-container input:hover {
-    border: none;
     background-color: transparent;
   }
 </style>

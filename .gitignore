@@ -31,6 +31,9 @@ dist-ssr
 *.sln
 *.sw?
 
+# Local only development configs
+vite.config.development-local-*.ts
+
 # Lockfiles
 package-lock.json
 yarn.lock

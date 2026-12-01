@@ -4,7 +4,7 @@
       <template v-if="user.loggedIn">
         <LoadingSpinner v-if="domainPicker.loading" />
         <div
-          :class="{ 'domain-container': true, 'disabled': disabled }"
+          :class="['domain-container', { disabled }]"
           v-if="domainPicker.domains"
         >
           <div class="subdomain-container" v-if="allowsSubdomains">
@@ -45,7 +45,6 @@
           Technically you aren't supposed to be able to see this, dumb
           developer.
         </h2>
-        <button @click="submit(false)">Cancel</button>
       </template>
     </template>
     <template v-else>
@@ -95,7 +94,6 @@
     toast = toastStore(),
     user = userStore(),
     inputFitContentShim = ref<HTMLDivElement>(),
-    domainSelect = ref<HTMLSelectElement>(),
     subdomainInput = ref<HTMLInputElement>(),
     domain = ref<string>(),
     subdomain = ref<string>(),
@@ -237,25 +235,24 @@
   .domain-container {
     padding: 0;
     width: fit-content;
-    border-radius: 10px;
-    border: 1px solid var(--ui-border);
-    background-color: var(--ui-background);
+    border-radius: 1.5rem;
+    border: 1px solid var(--look-text-field-border);
+    background-color: var(--look-text-field);
     transition:
-      background-color 0.25s,
-      border 0.25s;
+      background-color var(--theme-switch-time) ease,
+      border var(--theme-switch-time) ease,
+      opacity var(--theme-switch-time) ease;
     margin: 0 auto;
   }
 
   .domain-container:focus-within:not(.disabled),
   .domain-container:hover:not(.disabled) {
-    border: 1px solid var(--ui-border-hover);
     background-color: var(--ui-background-hover);
   }
 
   .domain-container.disabled {
     cursor: not-allowed;
-    border: 1px solid var(--ui-border-disabled);
-    background-color: var(--ui-background-disabled);
+    opacity: 0.5;
   }
 
   .subdomain-container {
@@ -291,19 +288,22 @@
   }
 
   .domain-container:not(:has(.subdomain-container)) select {
-    padding: 10px 0px 10px 10px;
+    padding-right: 0;
   }
 
   .domain-container select {
-    width: calc(var(--domain-width, 6ch) + 30px);
-    padding: 10px 0px;
+    width: calc(var(--domain-width, 6ch) + 3rem);
     min-width: 10vw;
     margin: 0;
     border: none;
     background-color: transparent;
   }
 
-  .domain-container > .subdomain-container + select {
+  .domain-container .select-wrapper::after {
+    top: calc(30% - 0.2rem);
+  }
+
+  .domain-container > .subdomain-container + .select-wrapper > select {
     padding: 10px 10px 10px 0;
     margin-left: -4px;
   }

@@ -1,7 +1,9 @@
 <template>
   <QuickHeader>
-    <template #title>Testing Zone Link Sink</template>
-    <template #subtitle>WARNING: Contents may be epicsauce!</template>
+    <template #title>Dashboard</template>
+    <template #subtitle>
+      Welcome back, {{ user.account?.user.username }}.
+    </template>
   </QuickHeader>
 </template>
 
@@ -13,8 +15,10 @@
   // No In-House Modules to import here.
 
   // Store Modules
-  // No Store Modules to import here.
+  import { userStore } from '$/user.js';
 
   // External Modules
   // No External Modules to import here.
+
+  const user = userStore();
 </script>

@@ -556,7 +556,7 @@
   import Separator from '&/Separator.vue';
 
   // In-House Modules
-  import backWithFallback from '#/routerBackWithFallback.js';
+  import useBackWithFallback from '#/useBackWithFallback.js';
   import profileIcon from '!/images/profile.svg';
   import fileIcon from '!/images/file.svg';
   import gearIcon from '!/images/gear.svg';
@@ -577,6 +577,7 @@
     otherUser = otherUserStore(),
     router = useRouter(),
     toast = toastStore(),
+    backWithFallback = useBackWithFallback(),
     changeUsernameModal = ref<InstanceType<typeof FormModal>>(),
     changeEmailModal = ref<InstanceType<typeof FormModal>>(),
     changeVerifiedModal = ref<InstanceType<typeof FormModal>>(),
@@ -789,7 +790,7 @@
         otherUser.data = null;
         await deleteUserModal.value!.hide();
         await users.getUsers(users.page);
-        await backWithFallback(router, '/staff/users', true);
+        await backWithFallback('/staff/users', true);
       }
     } catch (error) {
       toast.clientError();

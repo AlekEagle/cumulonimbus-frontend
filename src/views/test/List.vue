@@ -9,10 +9,14 @@
         <Code inline>abcdefghij.png</Code>
       </ListColumn>
       <ListColumn fit-content dont-pass-click>
-        <span class="list-button open-in-new-tab" />
+        <span class="list-button-container">
+          <span class="list-button open-in-new-tab" />
+        </span>
       </ListColumn>
       <ListColumn fit-content dont-pass-click>
-        <span class="list-button delete" />
+        <span class="list-button-container">
+          <span class="list-button delete" />
+        </span>
       </ListColumn>
     </ListItem>
   </ListView>
@@ -45,6 +49,16 @@
 </script>
 
 <style scoped>
+  span.list-button-container {
+    display: inline-flex;
+    transition: filter var(--theme-switch-time) ease;
+  }
+
+  span.list-button-container:hover,
+  span.list-button-container:focus-within {
+    filter: drop-shadow(0 0 5px var(--look-page-text));
+  }
+
   span.list-button {
     display: inline-block;
     width: 24px;

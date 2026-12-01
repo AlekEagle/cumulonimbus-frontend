@@ -39,6 +39,19 @@ export default async function defaultErrorHandler(
   const user = userStore(),
     toast = toastStore();
 
+  // Handle fetch related errors.
+  /// Handle aborted fetch requests.
+  if (error.name === 'AbortError') {
+    console.warn('Fetch request was aborted.', error);
+    return 'OK';
+  }
+  /// Handle fetch TypeError
+  if (error instanceof TypeError) {
+    console.warn('Fetch request failed with TypeError.', error);
+    toast.networkError();
+    return 'OK';
+  }
+
   if (!(error instanceof Cumulonimbus.ResponseError)) {
     // Log the error to the console.
     console.trace(

@@ -12,6 +12,7 @@
     "build-ptb": "vue-tsc --noEmit && vite build -c vite.config.ptb.ts",
     "build-demo": "vue-tsc --noEmit && vite build -c vite.config.demo.ts",
     "build-dev": "vue-tsc --noEmit && vite build -c vite.config.development.ts",
+    "check": "vue-tsc --noEmit",
     "preview": "vite preview --host"
   },
   "dependencies": {

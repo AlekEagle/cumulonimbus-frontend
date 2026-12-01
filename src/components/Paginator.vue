@@ -1,5 +1,5 @@
 <template>
-  <p v-text="pageIndicatorText" />
+  <p class="page-indicator" v-text="pageIndicatorText" />
   <div class="paginator-controls paginator-controls-top">
     <button @click="prevPage" :disabled="0 >= page || disabled"> Prev </button>
     <input
@@ -44,7 +44,7 @@
       Next
     </button>
   </div>
-  <p v-text="pageIndicatorText" />
+  <p class="page-indicator" v-text="pageIndicatorText" />
 </template>
 
 <script lang="ts" setup>
@@ -159,6 +159,11 @@
 </script>
 
 <style>
+  .page-indicator {
+    text-align: center;
+    margin: 5px 0;
+  }
+
   .paginator-controls {
     width: fit-content;
     margin: 0 auto;

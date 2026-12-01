@@ -164,7 +164,7 @@
   import Separator from '&/Separator.vue';
 
   // In-House Modules
-  import backWithFallback from '#/routerBackWithFallback.js';
+  import useBackWithFallback from '#/useBackWithFallback.js';
   import downloadBlob from '#/downloadBlob.js';
   import fetchWithProgress from '#/fetchWithProgress.js';
   import fileIcon from '!/images/file.svg';
@@ -176,7 +176,7 @@
   import { fileStore } from '$/staff-space/file.js';
   import { filesStore } from '$/staff-space/files.js';
   import { toastStore } from '$/toast.js';
-  import { userStore, cumulonimbusOptions } from '$/user.js';
+  import { userStore } from '$/user.js';
 
   // External Modules
   import { ref, onMounted, computed, watch } from 'vue';
@@ -188,6 +188,7 @@
     file = fileStore(),
     files = filesStore(),
     router = useRouter(),
+    backWithFallback = useBackWithFallback(),
     fileUrl = computed(() => {
       if (file.data) return `${__CDN_BASE_URL__}/${file.data.id}`;
     }),
@@ -281,7 +282,7 @@
         toast.show('File deleted.');
         await deleteFileModal.value!.hide();
         await files.getFiles(files.page);
-        await backWithFallback(router, '/staff/files', true);
+        await backWithFallback('/staff/files', true);
       }
     } catch (e) {
       console.error(e);
@@ -321,7 +322,7 @@
             case 404:
               toast.show('File has been deleted.');
               await files.getFiles(files.page);
-              await backWithFallback(router, '/staff/files', true);
+              await backWithFallback('/staff/files', true);
               break;
             default:
               toast.show('Failed to download file.');

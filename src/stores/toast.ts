@@ -144,6 +144,14 @@ export const toastStore = defineStore('toast', () => {
     );
   };
 
+  // A toast for a generic network error.
+  const networkError = async () => {
+    await show(
+      'A network error occurred. Please check your connection and try again.',
+      ToastType.ERROR,
+    );
+  };
+
   // A toast for when a new version of Cumulonimbus is being acquired.
   const updating = async () => {
     await show('Updating Cumulonimbus, please wait...', ToastType.INFO);
@@ -232,6 +240,7 @@ export const toastStore = defineStore('toast', () => {
     clientError,
     serverError,
     genericError,
+    networkError,
     updating,
     updateComplete,
     updateFailed,

@@ -265,7 +265,7 @@
   import SkeletonContentBoxes from '&/SkeletonContentBoxes.vue';
 
   // In-House Modules
-  import backWithFallback from '#/routerBackWithFallback.js';
+  import useBackWithFallback from '#/useBackWithFallback.js';
   import Cumulonimbus from 'cumulonimbus-wrapper';
   import plusIcon from '!/images/plus.svg';
   import toDateString from '#/toDateString.js';
@@ -283,6 +283,7 @@
     toast = toastStore(),
     instruction = instructionStore(),
     instructions = instructionsStore(),
+    backWithFallback = useBackWithFallback(),
     manageSetupGuideModal = ref<InstanceType<typeof Modal>>(),
     setupGuideInfoModal = ref<InstanceType<typeof Modal>>(),
     editStepModal = ref<InstanceType<typeof FormModal>>(),
@@ -396,7 +397,7 @@
       if (status) {
         toast.show('Setup guide deleted successfully.');
         await instructions.getInstructions(instructions.page);
-        await backWithFallback(router, '/staff/setup-guides', true);
+        await backWithFallback('/staff/setup-guides', true);
       }
     } catch (e) {
       console.error(e);

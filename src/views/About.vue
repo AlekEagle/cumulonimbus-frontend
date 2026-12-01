@@ -1,8 +1,10 @@
 <template>
   <div class="quick-action-buttons-container">
-    <RouterLink to="/ui-sandbox/standard">
-      <button>UI Component Testing</button>
-    </RouterLink>
+    <RouterButton
+      to="/ui-sandbox"
+      title="Play around with the basic building blocks that make up Cumulonimbus"
+      text="UI Component Testing"
+    />
   </div>
 
   <div class="hero-points">
@@ -150,6 +152,7 @@
   // Vue Components
   import AnimatedEllipsis from '&/AnimatedEllipsis.vue';
   import ContentBox from '&/ContentBox.vue';
+  import RouterButton from '&/RouterButton.vue';
   import Separator from '&/Separator.vue';
 
   // In-House Modules

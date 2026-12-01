@@ -12,10 +12,21 @@ const precacheManifest = self.__WB_MANIFEST;
 // Router setup
 const router = new Router();
 
+const scopeURL = new URL(self.registration.scope),
+  thumbnailBaseURL = new URL(
+    '__THUMBNAIL_BASE_URL__' in globalThis
+      ? __THUMBNAIL_BASE_URL__
+      : `${scopeURL.protocol}//${scopeURL.hostname}:8100/`, // Construct the default thumbnail base URL for local development
+  );
+
 // BaseThumbnailURLs is a map of environments to regexps that match the base URL of the thumbnail server.
 const thumbnailHostRegex = new RegExp(
-  new URL(__THUMBNAIL_BASE_URL__).hostname.replace('.', '\\.'),
+  thumbnailBaseURL.hostname.replace('.', '\\.') + thumbnailBaseURL.port === ''
+    ? ''
+    : `:${thumbnailBaseURL.port}`,
 );
+
+//lol
 
 // ---- Debugging functions ----
 
@@ -35,11 +46,11 @@ async function claimClients(skipWaiting: boolean = false): Promise<void> {
   return await self.clients.claim();
 }
 
-async function messageClients(message: any): Promise<void> {
-  debugLog('ServiceWorkerMessageClients', 'Messaging clients...', message);
+async function messageClients(type: string, data?: any): Promise<void> {
+  debugLog('ServiceWorkerMessageClients', 'Messaging clients...', type, data);
   const clients = await self.clients.matchAll();
   for (const client of clients) {
-    client.postMessage(message);
+    client.postMessage({ type, data });
   }
   debugLog('ServiceWorkerMessageClients', 'Messaging complete.');
 }
@@ -100,7 +111,7 @@ self.addEventListener('install', async (event) => {
     debugLog('ServiceWorkerInstall', 'Old cache cleared.');
     await threadedPrecache(urlsToCache);
     await claimClients(true);
-    await messageClients({ type: 'update-complete' });
+    await messageClients('update-complete');
   } catch (err) {
     errorLog('ServiceWorkerInstall', err);
   }

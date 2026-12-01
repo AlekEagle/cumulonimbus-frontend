@@ -89,11 +89,12 @@ export const router = createRouter({
       path: '/dashboard',
       name: 'user-space-dashboard',
       components: {
+        header: () => import('@/headers/UserDashboard.vue'),
         default: () => import('@/views/user-space/Dashboard.vue'),
       },
       meta: {
         requiresAuth: true,
-        noClouds: true,
+        noClouds: false,
       },
     },
     {
@@ -120,7 +121,7 @@ export const router = createRouter({
       path: '/dashboard/upload',
       name: 'user-space-upload',
       components: {
-        default: () => import('@/views/user-space/Upload.vue'),
+        header: () => import('@/views/user-space/Upload.vue'),
       },
       meta: {
         requiresAuth: true,
@@ -170,10 +171,12 @@ export const router = createRouter({
       path: '/dashboard/setup-guide',
       name: 'user-space-setup-guide',
       components: {
+        header: () => import('@/headers/UserSetupGuide.vue'),
         default: () => import('@/views/user-space/SetupGuide.vue'),
       },
       meta: {
         requiresAuth: true,
+        noClouds: false,
       },
     },
     // Staff space routes
@@ -312,57 +315,26 @@ export const router = createRouter({
     },
     // Testing routes
     {
-      path: '/ui-sandbox/standard',
-      name: 'ui-sandbox-standard',
+      path: '/ui-sandbox',
+      name: 'ui-sandbox',
       components: {
         header: () => import('@/headers/Testing.vue'),
         default: () => import('@/views/test/Testing.vue'),
       },
       meta: {},
-    },
-    {
-      path: '/ui-sandbox/header-clouds',
-      name: 'ui-sandbox-header-clouds',
-      components: {
-        header: () => import('@/views/test/Testing.vue'),
-      },
-      meta: {},
-    },
-    {
-      path: '/ui-sandbox/header-no-clouds',
-      name: 'ui-sandbox-header-no-clouds',
-      components: {
-        header: () => import('@/views/test/Testing.vue'),
-      },
-      meta: {
-        noClouds: true,
-      },
-    },
-    {
-      path: '/ui-sandbox/body-clouds',
-      name: 'ui-sandbox-body-clouds',
-      components: {
-        default: () => import('@/views/test/Testing.vue'),
-      },
-      meta: {},
-    },
-    {
-      path: '/ui-sandbox/body-no-clouds',
-      name: 'ui-sandbox-body-no-clouds',
-      components: {
-        default: () => import('@/views/test/Testing.vue'),
-      },
-      meta: {
-        noClouds: true,
-      },
     },
     {
       path: '/ui-sandbox/sink',
       name: 'testing-link-sink',
       components: {
-        header: () => import('@/headers/Testing.vue'),
+        header: () => import('@/headers/SuperQuickHeader.vue'),
       },
-      meta: {},
+      meta: {
+        header: {
+          title: 'Testing Zone Link Sink',
+          subtitle: 'WARNING: Contents may be epicsauce!',
+        },
+      },
     },
     // soft 404
     {

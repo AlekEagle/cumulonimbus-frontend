@@ -1,5 +1,10 @@
 <template>
-  <div :class="['code-container', { inline: props.inline }]">
+  <div
+    :class="[
+      'code-container',
+      { 'inline': props.inline, 'allow-wrapping': props.allowWrapping },
+    ]"
+  >
     <div
       v-if="showCopyButton"
       title="Copy to Clipboard"
@@ -8,7 +13,7 @@
     >
       <div class="copy-button" />
     </div>
-    <pre><code><div v-for="(line, index) in textLines" :key="index"><span v-if="showLineNumbers" class="line-number">{{ index + 1 }}</span>{{ line }}</div></code></pre>
+    <pre><code><div v-for="(line, index) in textLines" :key="index" class="line"><span v-if="showLineNumbers" class="line-number">{{ index + 1 }}</span>{{ line }}</div></code></pre>
   </div>
 </template>
 
@@ -32,6 +37,7 @@
     copy?: boolean;
     inline?: boolean;
     lineNumbers?: boolean;
+    allowWrapping?: boolean;
     rawText?: string;
   }>();
 
@@ -60,6 +66,17 @@
     color: var(--look-page-text);
     border-radius: 6px;
     position: relative;
+    overflow-x: auto;
+  }
+
+  .code-container:not(.inline) pre {
+    width: max-content;
+    min-width: 100%;
+  }
+
+  .code-container .line:has(.line-number) {
+    padding-left: 2.9em;
+    text-indent: -2.38em;
   }
 
   .inline {
@@ -103,5 +120,15 @@
     background: var(--look-button);
     background-size: contain;
     mask: url('!/images/copy.svg') center / contain no-repeat;
+  }
+
+  .allow-wrapping pre {
+    width: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .inline.allow-wrapping pre {
+    display: inline;
   }
 </style>

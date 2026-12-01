@@ -147,7 +147,7 @@
 
   // In-House Modules
   import Cumulonimbus from 'cumulonimbus-wrapper';
-  import backWithFallback from '#/routerBackWithFallback.js';
+  import useBackWithFallback from '#/useBackWithFallback.js';
   import defaultErrorHandler from '#/defaultErrorHandler.js';
   import infoIcon from '!/images/info.svg';
   import toDateString from '#/toDateString.js';
@@ -165,6 +165,7 @@
     sessions = sessionsStore(),
     user = userStore(),
     toast = toastStore(),
+    backWithFallback = useBackWithFallback(),
     selecting = ref(false),
     selected = ref<string[]>([]),
     confirmDeleteModal = ref<InstanceType<typeof ConfirmModal>>(),
@@ -212,7 +213,7 @@
           switch (e.code) {
             case 'INVALID_USER_ERROR':
               toast.show('This user does not exist.');
-              backWithFallback(router, '/staff/users', true);
+              backWithFallback('/staff/users', true);
           }
         }
       } else {

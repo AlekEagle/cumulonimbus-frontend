@@ -11,6 +11,8 @@
           class="theme-switch"
           :title="`${themeTitleDescription}. Click to cycle through themes.`"
           @click="doThemeToggle"
+          @keydown.enter="doThemeToggle"
+          tabindex="0"
         >
           <div class="theme-switch-container">
             <span :id="displayPref.theme" />
@@ -24,6 +26,8 @@
           class="profile-button"
           title="Your Profile"
           @click="showProfile = !showProfile"
+          @keydown.enter="showProfile = !showProfile"
+          tabindex="0"
         >
           <span />
         </div>
@@ -54,14 +58,22 @@
     </Transition>
   </div>
 
-  <template v-if="showProfile">
-    <div
-      class="profile-clickoff-target"
-      @click.prevent="showProfile = !showProfile"
-    />
-    <div class="profile">
+  <div
+    v-if="showProfile"
+    class="profile-clickoff-target"
+    @click.prevent="showProfile = !showProfile"
+  />
+  <Transition name="profile-menu">
+    <div v-if="showProfile" class="profile">
       <ul>
         <li>Hello, {{ user.account?.user.username }}</li>
+        <RouterLink
+          @click="showProfile = !showProfile"
+          to="/dashboard/upload"
+          v-if="user.account?.user.verifiedAt !== null"
+        >
+          <li>Upload a file</li>
+        </RouterLink>
         <RouterLink @click="showProfile = !showProfile" to="/dashboard">
           <li>Your Dashboard</li>
         </RouterLink>
@@ -78,7 +90,7 @@
         <li @click="doLogout">Log Out</li>
       </ul>
     </div>
-  </template>
+  </Transition>
 
   <!-- DO NOT DELETE THIS CODE OR THE COMMENTS I DON'T KNOW WHAT IT DOES BUT REMOVING IT BREAKS LITERALLY EVRYTHING -->
   <main>
@@ -445,6 +457,7 @@
 
   .bar nav .theme-switch .theme-switch-container {
     filter: drop-shadow(0 0 2px rgba(0, 0, 0, 1));
+    line-height: 0;
   }
 
   .bar nav .theme-switch .theme-switch-container span {
@@ -505,12 +518,44 @@
   div.profile {
     position: absolute;
     top: 60px;
-    right: 54px;
+    right: clamp(1.125rem, 4vw, 3.5rem);
     background: var(--look-footer);
     border: 1px solid var(--look-sky-text);
     border-radius: 10px;
     color: var(--look-sky-text);
     z-index: 3;
+    transform-origin: top right;
+    overflow: hidden;
+  }
+
+  .profile-menu-enter-active {
+    transition:
+      transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+      opacity 180ms ease-out;
+  }
+
+  .profile-menu-leave-active {
+    transition:
+      transform 160ms cubic-bezier(0.4, 0, 1, 1),
+      opacity 160ms ease-in;
+  }
+
+  .profile-menu-enter-from,
+  .profile-menu-leave-to {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .profile-menu-enter-active,
+    .profile-menu-leave-active {
+      transition: opacity 160ms ease;
+    }
+
+    .profile-menu-enter-from,
+    .profile-menu-leave-to {
+      transform: none;
+    }
   }
 
   div.profile ul {

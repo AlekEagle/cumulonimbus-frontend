@@ -1,5 +1,10 @@
 <template>
-  <div class="list-item">
+  <div
+    class="list-item"
+    @click="handleClick"
+    @keydown.enter="handleClick"
+    :tabindex="hasInteractListener ? 0 : -1"
+  >
     <slot />
   </div>
 </template>
@@ -15,7 +20,18 @@
   // No Store Modules to import here.
 
   // External Modules
-  // No External Modules to import here.
+  import { computed, getCurrentInstance } from 'vue';
+
+  const emit = defineEmits<{
+    (e: 'interact', event: MouseEvent | KeyboardEvent): void;
+  }>();
+
+  const instance = getCurrentInstance(),
+    hasInteractListener = computed(() => !!instance?.vnode.props?.onInteract);
+
+  function handleClick(event: MouseEvent | KeyboardEvent) {
+    if (hasInteractListener.value) emit('interact', event);
+  }
 </script>
 
 <style scoped>
