@@ -15,6 +15,7 @@
 
       window.addEventListener('message', (event) => {
         if (event.data && event.data.type === 'ready-to-receive') {
+          console.log('Received ready-to-receive message from parent');
           const data = {
             accounts: localStorage.getItem('accounts'),
             selectedUser: localStorage.getItem('selectedUser'),
@@ -22,10 +23,12 @@
             itemsPerPage: localStorage.getItem('itemsPerPage'),
             theme: localStorage.getItem('theme'),
           };
+          console.log('Sending migration data to parent', data);
           event.source.postMessage(
             { type: 'migration-data', ...data },
             event.origin,
           );
+          console.log(data);
         }
       });
 
@@ -48,6 +51,7 @@
         }
         // Is this in an iframe?
         if (isInsideIframe()) {
+          console.log('Inside iframe, sending ready-to-send message to parent');
           window.parent.postMessage(
             { type: 'ready-to-send' },
             'https://cumulonimbus.link',

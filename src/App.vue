@@ -411,13 +411,17 @@
         if (event.data && event.data.type)
           switch (event.data.type) {
             case 'ready-to-send':
+              console.log('Received ready-to-send message from alekeagle.me');
               iframe.contentWindow?.postMessage(
                 { type: 'ready-to-receive' },
                 'https://alekeagle.me',
               );
+              console.log('Sent ready-to-receive message to alekeagle.me');
               break;
             case 'migration-data':
+              console.log('Received migration data from alekeagle.me');
               const migrationData = event.data;
+              console.log('Migration data:', migrationData);
               if (migrationData.accounts)
                 user.accounts = JSON.parse(migrationData.accounts);
               if (migrationData.selectedUser)
