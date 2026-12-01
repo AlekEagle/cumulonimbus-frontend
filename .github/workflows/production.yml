@@ -33,6 +33,7 @@ jobs:
             find "/var/cumulonimbus-frontend/$d" -mindepth 1 -delete
             cp -R "$d/." "/var/cumulonimbus-frontend/$d/"
           done
+          chmod -R u=rwX,go=rX /var/cumulonimbus-frontend/nginx /var/cumulonimbus-frontend/dist /var/cumulonimbus-frontend/domain-specific-pages
       - name: Copy JWKS from API
         run: |
           umask 022
