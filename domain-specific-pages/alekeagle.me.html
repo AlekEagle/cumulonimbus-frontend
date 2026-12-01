@@ -29,15 +29,34 @@
         }
       });
 
-      // Is this in an iframe?
-      if (isInsideIframe()) {
-        window.parent.postMessage(
-          { type: 'ready-to-send' },
-          'https://cumulonimbus.link',
-        );
-      } else {
-        console.log('Not inside an iframe, no action taken.');
+      function main() {
+        // Obliterate alekeagle.me service worker
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.getRegistrations().then((registrations) => {
+            for (const registration of registrations) {
+              registration.unregister();
+            }
+          });
+        }
+        // Obliterate cache storages
+        if ('caches' in window) {
+          caches.keys().then((cacheNames) => {
+            for (const cacheName of cacheNames) {
+              caches.delete(cacheName);
+            }
+          });
+        }
+        // Is this in an iframe?
+        if (isInsideIframe()) {
+          window.parent.postMessage(
+            { type: 'ready-to-send' },
+            'https://cumulonimbus.link',
+          );
+        } else {
+          console.log('Not inside an iframe, no action taken.');
+        }
       }
+      window.addEventListener('load', main);
     </script>
   </head>
   <body>
