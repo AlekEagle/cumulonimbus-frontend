@@ -4,15 +4,6 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <script>
-      function isInsideIframe() {
-        try {
-          return window.self !== window.top;
-        } catch (e) {
-          // Accessing window.top throws a SecurityError in strict cross-origin frames
-          return true;
-        }
-      }
-
       window.addEventListener('message', (event) => {
         if (event.data && event.data.type === 'ready-to-receive') {
           console.log('Received ready-to-receive message from parent');
@@ -49,10 +40,14 @@
             }
           });
         }
-        // Is this in an iframe?
-        if (isInsideIframe()) {
-          console.log('Inside iframe, sending ready-to-send message to parent');
-          window.parent.postMessage(
+        if (
+          window.opener &&
+          window.opener.location.host === 'cumulonimbus.link'
+        ) {
+          console.log(
+            'Window has an opener, sending ready-to-send message to opener',
+          );
+          window.opener.postMessage(
             { type: 'ready-to-send' },
             'https://cumulonimbus.link',
           );
