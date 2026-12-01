@@ -147,10 +147,22 @@
   </fieldset>
   <SecondFactorModal />
   <ToastRenderer />
+  <ConfirmModal
+    title="Migrate from alekeagle.me?"
+    @submit="doMigration"
+    ref="migrationModal"
+  >
+    <p>
+      It looks like you're new to cumulonimbus.link! If you were previously
+      using alekeagle.me, you can migrate your settings here. Do you want to do
+      that now?
+    </p>
+  </ConfirmModal>
 </template>
 
 <script setup lang="ts">
   // Vue Components
+  import ConfirmModal from '&/ConfirmModal.vue';
   import SecondFactorModal from '&/SecondFactorModal.vue';
   import ToastRenderer from '&/ToastRenderer.vue';
 
@@ -165,7 +177,7 @@
   // External Modules
   import { ref, onMounted, computed, useTemplateRef, watch } from 'vue';
   import { useRoute, useRouter } from 'vue-router';
-  // import { visible } from '@/router';
+  import AccountSecondFactors from './views/user-space/AccountSecondFactors.vue';
 
   const route = useRoute();
   const router = useRouter();
@@ -175,6 +187,9 @@
   const noClouds = computed(() => (route.meta.noClouds ?? false) as boolean);
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const showProfile = ref(false);
+  const triggerMigrationFlowModal = ref<InstanceType<
+    typeof ConfirmModal
+  > | null>(null);
 
   //// Logout
 
@@ -190,6 +205,84 @@
       );
     }
     showProfile.value = false;
+  }
+
+  async function doMigration(choice: boolean) {
+    if (!choice) {
+      localStorage.setItem('askedToMigrate', 'true');
+      return;
+    }
+    toast.show(
+      'Trying to migrate settings from alekeagle.me...',
+      ToastType.INFO,
+      15e3,
+    );
+    const openedWindow = window.open('https://alekeagle.me');
+    if (!openedWindow) {
+      toast.show(
+        'Failed to open alekeagle.me for migration.',
+        ToastType.ERROR,
+        10e3,
+      );
+      return;
+    }
+    function handleMessage(event: MessageEvent) {
+      if (event.origin !== 'https://alekeagle.me') return;
+      if (event.source !== openedWindow) return;
+      if (event.data && event.data.type)
+        switch (event.data.type) {
+          case 'ready-to-send':
+            console.log('Received ready-to-send message from alekeagle.me');
+            openedWindow?.postMessage(
+              { type: 'ready-to-receive' },
+              'https://alekeagle.me',
+            );
+            console.log('Sent ready-to-receive message to alekeagle.me');
+            break;
+          case 'migration-data':
+            try {
+              console.log('Received migration data from alekeagle.me');
+              const migrationData = event.data;
+              if (migrationData.accounts)
+                user.accounts = {
+                  ...JSON.parse(migrationData.accounts),
+                  ...user.accounts,
+                };
+              if (migrationData.selectedUser)
+                user.switchAccount(JSON.parse(migrationData.selectedUser));
+              if (migrationData.hour12)
+                displayPref.hour12 = JSON.parse(migrationData.hour12);
+              if (migrationData.itemsPerPage)
+                displayPref.itemsPerPage = JSON.parse(
+                  migrationData.itemsPerPage,
+                );
+              if (migrationData.theme)
+                displayPref.theme = JSON.parse(migrationData.theme);
+              window.removeEventListener('message', handleMessage);
+              toast.show(
+                'Migration from alekeagle.me complete!',
+                ToastType.SUCCESS,
+                10e3,
+              );
+              openedWindow?.close();
+              localStorage.setItem('askedToMigrate', 'true');
+            } catch (error) {
+              console.error('Error processing migration data', error);
+              toast.show(
+                'Migration from alekeagle.me failed.',
+                ToastType.ERROR,
+                10e3,
+              );
+              openedWindow?.close();
+              localStorage.setItem('askedToMigrate', 'true');
+            }
+            break;
+          default:
+            console.error('Erm... what the squidward?', event.data);
+        }
+      else console.error('Unexpected message format', event.data);
+    }
+    window.addEventListener('message', handleMessage);
   }
 
   //// Theme Stuff
@@ -390,62 +483,8 @@
       });
     }
 
-    // Do we have any accounts stored in localStorage?
-    const accounts = localStorage.getItem('accounts');
-    if (
-      ((!accounts || accounts === '{}') &&
-        !localStorage.getItem('migrationComplete')) ||
-      route.query.migrate === 'true'
-    ) {
-      // Open a hidden migration iframe to fetch accounts from alekeagle.me
-      toast.show(
-        'Trying to migrate settings from alekeagle.me...',
-        ToastType.INFO,
-        15e3,
-      );
-      const openedWindow = window.open('https://alekeagle.me');
-      function handleMessage(event: MessageEvent) {
-        if (event.origin !== 'https://alekeagle.me') return;
-        if (event.data && event.data.type)
-          switch (event.data.type) {
-            case 'ready-to-send':
-              console.log('Received ready-to-send message from alekeagle.me');
-              openedWindow?.postMessage(
-                { type: 'ready-to-receive' },
-                'https://alekeagle.me',
-              );
-              console.log('Sent ready-to-receive message to alekeagle.me');
-              break;
-            case 'migration-data':
-              console.log('Received migration data from alekeagle.me');
-              const migrationData = event.data;
-              console.log('Migration data:', migrationData);
-              if (migrationData.accounts)
-                user.accounts = JSON.parse(migrationData.accounts);
-              if (migrationData.selectedUser)
-                user.switchAccount(JSON.parse(migrationData.selectedUser));
-              if (migrationData.hour12)
-                displayPref.hour12 = JSON.parse(migrationData.hour12);
-              if (migrationData.itemsPerPage)
-                displayPref.itemsPerPage = JSON.parse(
-                  migrationData.itemsPerPage,
-                );
-              if (migrationData.theme)
-                displayPref.theme = JSON.parse(migrationData.theme);
-              window.removeEventListener('message', handleMessage);
-              toast.show(
-                'Migration from alekeagle.me complete!',
-                ToastType.SUCCESS,
-                10e3,
-              );
-              localStorage.setItem('migrationComplete', 'true');
-              break;
-            default:
-              console.error('Erm... what the squidward?', event.data);
-          }
-        else console.error('Unexpected message format', event.data);
-      }
-      window.addEventListener('message', handleMessage);
+    if (localStorage.getItem('askedToMigrate') === null) {
+      triggerMigrationFlowModal.value?.show();
     }
   });
 </script>

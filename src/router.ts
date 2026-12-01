@@ -336,6 +336,22 @@ export const router = createRouter({
         },
       },
     },
+    // Debug route
+    {
+      path: '/debug',
+      name: 'debug',
+      components: {
+        header: () => import('@/headers/SuperQuickHeader.vue'),
+        default: () => import('@/views/Debug.vue'),
+      },
+      meta: {
+        header: {
+          title: 'Debug',
+          subtitle:
+            'Warning: Bug removal area, watch out for comically large hammers coming to squish you!',
+        },
+      },
+    },
     // soft 404
     {
       path: '/:pathMatch(.*)*',
