@@ -33,7 +33,3 @@ dist-ssr
 
 # Local only development configs
 vite.config.development-local-*.ts
-
-# Lockfiles
-package-lock.json
-yarn.lock
