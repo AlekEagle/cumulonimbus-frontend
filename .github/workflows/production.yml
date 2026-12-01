@@ -13,35 +13,131 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
+  deploy-domain-specific-pages:
+    name: Deploy Domain Specific Pages
     runs-on: self-hosted
+    environment: production
+    if: github.repository == 'AlekEagle/cumulonimbus-frontend' && github.ref == 'refs/heads/master'
 
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Install Dependencies
-        run: npm i
-      - name: Build Production
-        run: npm run build-prod
-      - name: Deploy Production Artifacts
+          fetch-depth: 0
+      - name: Check for changes in domain-specific-pages
+        id: domain-pages
+        if: github.event_name == 'push'
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ -z "$BEFORE" ]; then
+            BEFORE=$(git rev-parse --verify "${GITHUB_SHA}^" 2>/dev/null || true)
+          fi
+          if [ -z "$BEFORE" ] || [[ "$BEFORE" =~ ^0+$ ]]; then
+            BEFORE=$(git hash-object -t tree -w --stdin < /dev/null)
+          fi
+          if git diff --quiet "$BEFORE" "$GITHUB_SHA" -- domain-specific-pages/; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            result=$?
+            if [ "$result" -ne 1 ]; then
+              exit "$result"
+            fi
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Deploy Domain Specific Pages
+        if: github.event_name == 'workflow_dispatch' || steps.domain-pages.outputs.changed == 'true'
         run: |
           umask 022
-          cp -R nginx/. /var/cumulonimbus-frontend/nginx/
-          for d in domain-specific-pages dist; do
-            find "/var/cumulonimbus-frontend/$d" -mindepth 1 -delete
-            cp -R "$d/." "/var/cumulonimbus-frontend/$d/"
-          done
-          chmod -R u=rwX,go=rX /var/cumulonimbus-frontend/nginx /var/cumulonimbus-frontend/dist /var/cumulonimbus-frontend/domain-specific-pages
+          mkdir -p domain-specific-pages /var/cumulonimbus-frontend/domain-specific-pages
+          rsync -rltp --chmod=Du=rwx,Dgo=rx,Fu=rw,Fgo=r --delete domain-specific-pages/ /var/cumulonimbus-frontend/domain-specific-pages/
+  deploy-nginx:
+    name: Deploy NGINX
+    runs-on: self-hosted
+    environment: production
+    if: github.repository == 'AlekEagle/cumulonimbus-frontend' && github.ref == 'refs/heads/master'
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check for changes in NGINX configuration
+        id: nginx
+        if: github.event_name == 'push'
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ -z "$BEFORE" ]; then
+            BEFORE=$(git rev-parse --verify "${GITHUB_SHA}^" 2>/dev/null || true)
+          fi
+          if [ -z "$BEFORE" ] || [[ "$BEFORE" =~ ^0+$ ]]; then
+            BEFORE=$(git hash-object -t tree -w --stdin < /dev/null)
+          fi
+          if git diff --quiet "$BEFORE" "$GITHUB_SHA" -- nginx/; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            result=$?
+            if [ "$result" -ne 1 ]; then
+              exit "$result"
+            fi
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Deploy and Verify NGINX Configuration
+        if: github.event_name == 'workflow_dispatch' || steps.nginx.outputs.changed == 'true'
+        run: |
+          umask 022
+          target=/var/cumulonimbus-frontend/nginx
+          backup=$(mktemp -d)
+          mkdir -p "$target" "$backup/config"
+          rsync -a "$target/" "$backup/config/"
+          reload_attempted=false
+          rollback() {
+            result=$?
+            trap - EXIT
+            if [ "$result" -ne 0 ]; then
+              echo "NGINX deployment failed; restoring the previous configuration."
+              if ! rsync -a --delete "$backup/config/" "$target/"; then
+                echo "Restore failed; backup retained at $backup" >&2
+                exit "$result"
+              fi
+              if [ "$reload_attempted" = true ]; then
+                /usr/local/bin/nginx-reload || echo "Could not reload the restored NGINX configuration." >&2
+              fi
+            fi
+            rm -rf "$backup"
+            exit "$result"
+          }
+          trap rollback EXIT
+          rsync -rltp --chmod=Du=rwx,Dgo=rx,Fu=rw,Fgo=r --delete nginx/ "$target/"
+          /usr/local/bin/nginx-test
+          reload_attempted=true
+          /usr/local/bin/nginx-reload
+  build:
+    name: Build and Deploy Production Frontend
+    runs-on: self-hosted
+    environment: production
+    if: github.repository == 'AlekEagle/cumulonimbus-frontend' && github.ref == 'refs/heads/master'
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Install Dependencies
+        run: npm ci
+      - name: Build Production
+        run: npm run build-prod
       - name: Copy JWKS from API
         run: |
           umask 022
-          mkdir -p /var/cumulonimbus-frontend/dist/.well-known
-          cp /var/cumulonimbus-api/certs/jwks.json /var/cumulonimbus-frontend/dist/.well-known/jwks.json
-      - name: Test NGINX configuration
-        run: /usr/local/bin/nginx-test
-        continue-on-error: false
-      - name: Reload NGINX
-        run: /usr/local/bin/nginx-reload
-        continue-on-error: false
+          mkdir -p dist/.well-known
+          rsync -rltp --chmod=Fu=rw,Fgo=r /var/cumulonimbus-api/certs/jwks.json dist/.well-known/jwks.json
+      - name: Deploy Production Build
+        run: |
+          umask 022
+          mkdir -p /var/cumulonimbus-frontend/dist
+          rsync -rltp --chmod=Du=rwx,Dgo=rx,Fu=rw,Fgo=r --delete dist/ /var/cumulonimbus-frontend/dist/
