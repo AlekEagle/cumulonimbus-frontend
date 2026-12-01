@@ -1,5 +1,7 @@
 // In-House Modules
 import App from './App.vue';
+import AuthStateManager from './plugins/AuthStateManager.js';
+import SWRegistrationManager from './plugins/SWRegistrationManager.js';
 import { router } from './router.js';
 import packageJson from '../package.json';
 
@@ -7,14 +9,15 @@ import packageJson from '../package.json';
 import { createApp } from 'vue';
 import { createPinia } from 'pinia';
 
-import '@/assets/fonts/fonts.css';
+import '!/fonts/fonts.css';
+import '!/base.css';
 
 const app = createApp(App);
 
 app.config.globalProperties.$version = packageJson.version;
-app.config.globalProperties.$dependencies = packageJson.dependencies;
-app.config.globalProperties.$devDependencies = packageJson.devDependencies;
 
 app.use(router);
 app.use(createPinia());
+app.use(SWRegistrationManager);
+app.use(AuthStateManager);
 app.mount('html body');

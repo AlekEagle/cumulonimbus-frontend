@@ -10,7 +10,7 @@
       <img
         v-if="debug"
         class="file-content-box-preview"
-        src="https://cdn.alekeagle.me/eyK3KLBZyc.jpg"
+        src="https://cdn.cumulonimbus.link/eyK3KLBZyc.jpg"
         alt="Preview"
       />
       <!-- CAME INTO VIEW -->
@@ -30,11 +30,9 @@
           alt="No Preview"
         />
         <!-- PREVIEW FAILED -->
-        <img
+        <span
           v-else-if="previewFailed"
           class="file-content-box-preview no-fit"
-          :src="exclamationMarkIcon"
-          alt="Preview Failed"
         />
         <!-- LOADING -->
         <LoadingSpinner v-else />
@@ -43,7 +41,9 @@
     <div class="file-content-box-content">
       <!-- DEBUG TEXT -->
       <template v-if="debug">
-        <p class="file-content-box-primary-text"
+        <p
+          class="file-content-box-primary-text"
+          title="Friendly File Name That is Long Enough to Overflow Hopefully"
           >Friendly File Name That is Long Enough to Overflow Hopefully</p
         >
         <p class="file-content-box-secondary-text">
@@ -53,6 +53,7 @@
       <template v-else>
         <p
           class="file-content-box-primary-text"
+          :title="file?.name ?? file?.id ?? 'No File Loaded'"
           v-text="file?.name ?? file?.id ?? 'No File Loaded'"
         />
         <p class="file-content-box-secondary-text">
@@ -60,7 +61,6 @@
         </p>
       </template>
     </div>
-    <div class="file-content-box-content-overflow-shadow" />
     <div class="file-content-box-checkbox">
       <Checkmark
         :checked="model.includes(file?.id ?? debugId!)"
@@ -72,17 +72,17 @@
 
 <script setup lang="ts">
   // Vue Components
-  import LoadingSpinner from '@/components/LoadingSpinner.vue';
-  import Checkmark from '@/components/Checkmark.vue';
+  import LoadingSpinner from '&/LoadingSpinner.vue';
+  import Checkmark from '&/Checkmark.vue';
 
   // In-House Modules
   import Cumulonimbus from 'cumulonimbus-wrapper';
-  import exclamationMarkIcon from '@/assets/images/exclamation-mark.svg';
-  import noPreviewIcon from '@/assets/images/no-preview.svg';
-  import { wait } from '@/utils/wait.js';
+  import exclamationMarkIcon from '!/images/exclamation-mark.svg';
+  import noPreviewIcon from '!/images/no-preview.svg';
+  import { wait } from '#/wait.js';
 
   // Store Modules
-  import { userStore } from '@/stores/user.js';
+  import { userStore } from '$/user.js';
 
   // External Modules
   import { computed, ref, onUnmounted } from 'vue';
@@ -132,13 +132,14 @@
       (e.ctrlKey && !/Mac/i.test(navigator.platform)) ||
       (e.metaKey && /Mac/i.test(navigator.platform))
     )
-      return window.open(`https://cdn.alekeagle.me/${file?.id}`, '_blank');
+      return window.open(`${__CDN_BASE_URL__}/${file?.id}`, '_blank');
     await router.push(location.value);
   }
 
   async function loadImage(tryCount: number = 0) {
     if (tryCount > 3) {
       previewFailed.value = true;
+      return;
     }
     try {
       const thumb = await user.client!.getThumbnail(file!.id);
@@ -178,16 +179,6 @@
   onUnmounted(() => {
     if (imgBlob.value) URL.revokeObjectURL(imgBlob.value);
   });
-
-  // Register CSS Custom Property once and catch error if it already exists
-  try {
-    CSS.registerProperty({
-      name: '--file-content-box-content-overflow-shadow-gradient-color',
-      syntax: '<color>',
-      inherits: false,
-      initialValue: '#ffffff',
-    });
-  } catch (e) {}
 </script>
 
 <style>
@@ -205,20 +196,21 @@
     position: relative;
     max-width: 512px;
     border-radius: 10px;
-    background-color: var(--ui-background);
-    border: 1px solid var(--ui-border);
+    background-color: var(--look-page);
+    border: 1px solid var(--look-page-text);
     transition:
-      background-color 0.25s,
-      border 0.25s;
+      background-color var(--theme-switch-time) ease,
+      border var(--theme-switch-time) ease;
     overflow-y: hidden;
     display: grid;
     height: 200px;
-    grid-template-columns: 8fr 1fr;
+    grid-template-columns: minmax(0, 1fr) 64px;
     grid-template-rows: 1fr 64px;
     user-select: none;
     -moz-user-select: none;
     -webkit-user-select: none;
     cursor: pointer;
+    text-decoration: none;
   }
 
   .file-content-box-preview-container {
@@ -237,7 +229,15 @@
     object-fit: cover;
   }
 
-  html.dark-theme .file-content-box-preview.theme-safe {
+  span.file-content-box-preview {
+    display: inline-block;
+
+    height: 100%;
+    background-color: var(--look-dangerous-text);
+    mask: url('!/images/exclamation-mark.svg') center / contain no-repeat;
+  }
+
+  html.dark-mode .file-content-box-preview.theme-safe {
     filter: invert(100%);
   }
 
@@ -250,32 +250,33 @@
     flex-direction: column;
     justify-content: left;
     grid-row: 2 / span 1;
-    grid-column: 1 / span 2;
+    grid-column: 1 / span 1;
+    min-width: 0;
     text-align: left;
-    overflow: auto hidden;
   }
 
   .file-content-box-primary-text {
-    display: inline-table;
-    margin: 0 64px 0 0;
-    padding: 6px 10px 2px;
+    padding: 0px 10px;
     font-size: 1.5rem;
-    color: var(--ui-foreground);
+    color: var(--look-page-text);
     font-family: var(--font-heading);
     font-weight: 600;
     word-break: keep-all;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .file-content-box-secondary-text {
-    margin: 0 64px 0 0;
-    padding: 2px 10px 6px;
+    padding: 0px 10px;
     font-size: 1rem;
-    color: var(--ui-foreground);
+    color: var(--look-page-text);
     font-family: var(--font-body);
     font-weight: 400;
     word-break: keep-all;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .file-content-box-content::-webkit-scrollbar {
@@ -292,29 +293,12 @@
     visibility: visible;
   }
 
-  .file-content-box-content-overflow-shadow {
-    --file-content-box-content-overflow-shadow-gradient-color: var(
-      --ui-background
-    );
-    position: absolute;
-    grid-row: 2 / span 2;
-    grid-column: 2 / span 2;
-    width: 100%;
-    height: calc(100% - 3px);
-    background: linear-gradient(
-      90deg,
-      transparent 0%,
-      var(--file-content-box-content-overflow-shadow-gradient-color) 25%
-    );
-    transition: --file-content-box-content-overflow-shadow-gradient-color 0.25s;
-  }
-
   .file-content-box-checkbox {
     display: flex;
     justify-content: center;
     align-items: center;
-    grid-row: 2 / span 2;
-    grid-column: 2 / span 2;
+    grid-row: 2 / span 1;
+    grid-column: 2 / span 1;
     width: 64px;
     height: 64px;
   }

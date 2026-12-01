@@ -69,13 +69,13 @@
     </ContentBox>
     <ContentBox
       title="Content Box w/ title, content & link"
-      to="/testing/hush/dont/touch/sink"
+      to="/ui-sandbox/sink"
     >
       Content Box w/ title, content & link
     </ContentBox>
     <ContentBox
       title="Content Box w/ title, content & click handler"
-      @click="toast.show('click')"
+      @click="showToast('click')"
     >
       Content Box w/ title, content & click handler
     </ContentBox>
@@ -85,14 +85,14 @@
     </ContentBox>
     <ContentBox
       title="Disabled Content Box w/ link"
-      to="/testing/hush/dont/touch/sink"
+      to="/ui-sandbox/sink"
       disabled
     >
       Disabled Content Box w/ link
     </ContentBox>
     <ContentBox
       title="Disabled Content Box w/ click handler"
-      @click="toast.show('you will never see this')"
+      @click="showToast('you will never see this')"
       disabled
     >
       Disabled Content Box w/ click handler
@@ -100,10 +100,7 @@
   </div>
   <Separator />
   <div class="content-box-container">
-    <ContentBox
-      title="Lonely Content Box"
-      @click="toast.show('I am lonely :(')"
-    >
+    <ContentBox title="Lonely Content Box" @click="showToast('I am lonely :(')">
       Lonely Content Box
     </ContentBox>
   </div>
@@ -113,19 +110,23 @@
 
 <script lang="ts" setup>
   // Vue Components
-  import ContentBox from '@/components/ContentBox.vue';
-  import Separator from '@/components/Separator.vue';
-  import SkeletonContentBoxes from '@/components/SkeletonContentBoxes.vue';
-  import Switch from '@/components/Switch.vue';
+  import ContentBox from '&/ContentBox.vue';
+  import Separator from '&/Separator.vue';
+  import SkeletonContentBoxes from '&/SkeletonContentBoxes.vue';
+  import Switch from '&/Switch.vue';
 
   // In-House Modules
-  import cumulonimbusIcon from '@/assets/images/Cumulonimbus.svg';
+  import cumulonimbusIcon from '!/images/Cumulonimbus.svg';
 
   // Store Modules
-  import { toastStore } from '@/stores/toast.js';
+  import { toastStore } from '$/toast.js';
 
   // External Modules
   // No External Modules to import here.
 
   const toast = toastStore();
+
+  function showToast(message: string) {
+    toast.show(message);
+  }
 </script>

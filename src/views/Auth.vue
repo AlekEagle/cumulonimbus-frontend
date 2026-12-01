@@ -1,17 +1,5 @@
 <template>
-  <template v-if="action === 'login'">
-    <h1>Login</h1>
-    <h2>Welcome back!</h2>
-  </template>
-  <template v-else-if="action === 'register'">
-    <h1>Register</h1>
-    <h2>Welcome to Cumulonimbus!</h2>
-  </template>
-  <template v-else>
-    <h1>How?!</h1>
-    <h2>I am broken</h2>
-  </template>
-  <EmphasizedBox>
+  <EmphasizedBox center-content>
     <button
       @click="toggleState"
       class="state-toggle"
@@ -41,7 +29,11 @@
           :disabled="processing"
           name="password"
         />
-        <Switch :disabled="processing" name="remember">Remember me</Switch>
+        <br />
+        <Checkmark :disabled="processing" name="remember">
+          Remember me
+        </Checkmark>
+        <br />
         <button
           :disabled="processing"
           v-text="processing ? 'Logging in...' : 'Login'"
@@ -81,7 +73,11 @@
           :disabled="processing"
           name="confirmPassword"
         />
-        <Switch :disabled="processing" name="remember">Remember me</Switch>
+        <br />
+        <Checkmark :disabled="processing" name="remember"
+          >Remember me</Checkmark
+        >
+        <br />
         <button
           :disabled="processing"
           v-text="processing ? 'Registering...' : 'Register'"
@@ -101,16 +97,16 @@
 
 <script lang="ts" setup>
   // Vue Components
-  import EmphasizedBox from '@/components/EmphasizedBox.vue';
-  import Form from '@/components/Form.vue';
-  import Switch from '@/components/Switch.vue';
+  import Checkmark from '&/Checkmark.vue';
+  import EmphasizedBox from '&/EmphasizedBox.vue';
+  import Form from '&/Form.vue';
 
   // In-House Modules
   // No In-House Modules to import here.
 
   // Store Modules
-  import { toastStore } from '@/stores/toast.js';
-  import { userStore } from '@/stores/user.js';
+  import { toastStore } from '$/toast.js';
+  import { userStore } from '$/user.js';
 
   // External Modules
   import { ref, onMounted } from 'vue';
@@ -165,7 +161,6 @@
   }
 
   async function redirect() {
-    toast.hide();
     let redirectLoc = route.query.redirect
       ? (route.query.redirect as string)
       : '/dashboard';
@@ -208,8 +203,6 @@
     try {
       const res = await user.login(data.username, data.password, data.remember);
       if (res) await redirect();
-    } catch (e) {
-      toast.show((e as Error).message);
     } finally {
       processing.value = false;
     }
@@ -235,8 +228,6 @@
         data.remember,
       );
       if (res) await redirect();
-    } catch (e) {
-      toast.show((e as Error).message);
     } finally {
       processing.value = false;
     }

@@ -1,69 +1,75 @@
 <template>
-  <h1>Active Sessions</h1>
-  <h2>Who's logged into your account?</h2>
-  <div class="quick-action-buttons-container">
-    <BackButton fallback="/dashboard" />
-    <template v-if="!selecting">
-      <button @click="selecting = true" :disabled="sessions.loading">
-        Select...
-      </button>
-      <button
-        @click="registerSessionModal?.show()"
+  <div class="side-drawer-container">
+    <SideDrawer>
+      <div class="side-button-container">
+        <BackButton fallback="/dashboard/account" />
+        <button @click="registerSessionModal?.show()">
+          Create Scoped Session
+        </button>
+        <button @click="confirmDeleteModal?.show()" v-if="selected.length > 0">
+          Delete Selected
+        </button>
+      </div>
+    </SideDrawer>
+    <div class="side-drawer-companion-content">
+      <h2>Your Active Sessions</h2>
+      <Paginator
+        v-model="page"
+        @page-change="fetchSessions"
+        :item-count="sessions.data?.count || 0"
         :disabled="sessions.loading"
       >
-        Create Scoped Session
-      </button>
-    </template>
-    <template v-else>
-      <button @click="cancelSelection" :disabled="sessions.loading">
-        Cancel
-      </button>
-      <button @click="confirmDeleteModal!.show()" :disabled="sessions.loading">
-        Delete Selected
-      </button>
-    </template>
+        <template v-if="!sessions.loading">
+          <template v-if="!sessions.errored">
+            <ListView v-if="sessions.data && sessions.data.count > 0">
+              <ListItem
+                v-for="session in sessions.data.items"
+                :key="session.id"
+                :title="session.name"
+                @click="onSessionClick(session)"
+              >
+                <ListColumn fit-content dont-pass-click>
+                  <Checkmark
+                    :checked="selected.includes(session.id + '')"
+                    @change="toggleSelection(session.id)"
+                  />
+                </ListColumn>
+                <ListColumn
+                  :class="[
+                    'session-name',
+                    {
+                      'current-session':
+                        session.id === user.account?.session.id,
+                    },
+                  ]"
+                  >{{ session.name }}</ListColumn
+                >
+                <ListColumn no-wrap class="session-id">
+                  <Code inline :raw-text="session.id" />
+                </ListColumn>
+                <ListColumn fit-content dont-pass-click>
+                  <span
+                    class="list-button delete"
+                    @click.stop="selectAndAskDelete(session.id)"
+                  />
+                </ListColumn>
+              </ListItem>
+            </ListView>
+            <div v-else class="no-content-container">
+              <h1>No active sessions found.</h1>
+            </div>
+          </template>
+          <template v-else>
+            <h1>Something went wrong.</h1>
+            <button @click="fetchSessions">Try again</button>
+          </template>
+        </template>
+        <template v-else>
+          <LoadingMessage spinner />
+        </template>
+      </Paginator>
+    </div>
   </div>
-
-  <Paginator
-    v-model="page"
-    @page-change="fetchSessions"
-    :item-count="sessions.data?.count || 0"
-    :disabled="sessions.loading"
-  >
-    <template v-if="!sessions.loading">
-      <template v-if="!sessions.errored">
-        <div
-          v-if="sessions.data && sessions.data.count > 0"
-          class="content-box-container grow"
-        >
-          <SelectableContentBox
-            v-for="session in sessions.data.items"
-            :title="session.name"
-            :selecting="selecting"
-            :src="infoIcon"
-            theme-safe
-            :selected="selected.includes(session.id + '')"
-            @click="onSessionClick(session)"
-          >
-            <strong v-if="session.id === user.account?.session.id"
-              >This Session!</strong
-            >
-            <br v-if="session.id === user.account?.session.id" />
-            Click me to manage this session.
-          </SelectableContentBox>
-        </div>
-        <div v-else class="no-content-container">
-          <h1>This should not ever be seen.</h1>
-          <h2>I am horribly broken.</h2>
-        </div>
-      </template>
-      <div class="no-content-container" v-else>
-        <h1>Something went wrong.</h1>
-        <button @click="fetchSessions">Retry</button>
-      </div>
-    </template>
-    <SkeletonContentBoxes v-else />
-  </Paginator>
   <ConfirmModal
     ref="confirmDeleteModal"
     title="Are you sure?"
@@ -87,15 +93,18 @@
       </p>
       <span class="sb-code-label">
         <p>Created:</p>
-        <code v-text="toDateString(new Date(selectedSession.createdAt))" />
+        <Code
+          inline
+          :raw-text="toDateString(new Date(selectedSession.createdAt))"
+        />
       </span>
       <span class="sb-code-label">
         <p>Expires:</p>
-        <code v-text="toDateString(new Date(selectedSession.exp))" />
+        <Code inline :raw-text="toDateString(new Date(selectedSession.exp))" />
       </span>
       <span class="sb-code-label">
         <p>Used:</p>
-        <code v-text="selectedSessionFuzzyUsedAt" />
+        <Code inline :raw-text="selectedSessionFuzzyUsedAt" />
       </span>
       <p v-if="!selectedSessionPermissions">
         <strong>This session is a standard browser session.</strong>
@@ -461,7 +470,7 @@
   <Modal title="Scoped Session Token" ref="scopedSessionTokenModal">
     <p>
       Your scoped session token is:
-      <code style="word-break: break-all" v-text="createdScopedSessionToken" />
+      <Code allow-wrapping :raw-text="createdScopedSessionToken!" />
     </p>
     <p>
       <strong>Keep this token safe!</strong>
@@ -478,29 +487,35 @@
 
 <script lang="ts" setup>
   // Vue Components
-  import BackButton from '@/components/BackButton.vue';
-  import ConfirmModal from '@/components/ConfirmModal.vue';
-  import FullscreenLoadingMessage from '@/components/FullscreenLoadingMessage.vue';
-  import LoadingMessage from '@/components/LoadingMessage.vue';
-  import Paginator from '@/components/Paginator.vue';
-  import SelectableContentBox from '@/components/SelectableContentBox.vue';
-  import SkeletonContentBoxes from '@/components/SkeletonContentBoxes.vue';
-  import FormModal from '@/components/FormModal.vue';
-  import Switch from '@/components/Switch.vue';
-  import Separator from '@/components/Separator.vue';
-  import Modal from '@/components/Modal.vue';
+  import BackButton from '&/BackButton.vue';
+  import Checkmark from '&/Checkmark.vue';
+  import Code from '&/Code.vue';
+  import ConfirmModal from '&/ConfirmModal.vue';
+  import FormModal from '&/FormModal.vue';
+  import FullscreenLoadingMessage from '&/FullscreenLoadingMessage.vue';
+  import LoadingMessage from '&/LoadingMessage.vue';
+  import ListView from '&/ListView.vue';
+  import ListItem from '&/ListItem.vue';
+  import ListColumn from '&/ListColumn.vue';
+  import Paginator from '&/Paginator.vue';
+  import SelectableContentBox from '&/SelectableContentBox.vue';
+  import SideDrawer from '&/SideDrawer.vue';
+  import SkeletonContentBoxes from '&/SkeletonContentBoxes.vue';
+  import Switch from '&/Switch.vue';
+  import Separator from '&/Separator.vue';
+  import Modal from '&/Modal.vue';
 
   // In-House Modules
   import Cumulonimbus from 'cumulonimbus-wrapper';
-  import infoIcon from '@/assets/images/info.svg';
-  import toDateString from '@/utils/toDateString.js';
-  import { useFuzzyTimeString } from '@/utils/time.js';
-  import toLogin from '@/utils/toLogin.js';
+  import infoIcon from '!/images/info.svg';
+  import toDateString from '#/toDateString.js';
+  import { useFuzzyTimeString } from '#/time.js';
+  import toLogin from '#/toLogin.js';
 
   // Store Modules
-  import { sessionsStore } from '@/stores/user-space/sessions.js';
-  import { toastStore } from '@/stores/toast.js';
-  import { userStore } from '@/stores/user.js';
+  import { sessionsStore } from '$/user-space/sessions.js';
+  import { toastStore } from '$/toast.js';
+  import { userStore } from '$/user.js';
 
   // External Modules
   import { ref, onMounted, computed } from 'vue';
@@ -541,7 +556,6 @@
     }),
     createdScopedSessionToken = ref<string | null>(null),
     { copied, copy } = useClipboard(),
-    selecting = ref(false),
     router = useRouter(),
     sessions = sessionsStore(),
     toast = toastStore(),
@@ -568,27 +582,32 @@
     }
   }
 
+  function toggleSelection(sessionId: string) {
+    if (selected.value.includes(sessionId)) {
+      selected.value = selected.value.filter((id) => id !== sessionId);
+    } else {
+      selected.value.push(sessionId);
+    }
+  }
+
+  function selectAndAskDelete(sessionId: string) {
+    selected.value = [sessionId];
+    confirmDeleteModal.value!.show();
+  }
+
   async function onSessionClick(
     session: Pick<Cumulonimbus.Data.Session, 'id' | 'name'>,
   ) {
-    if (selecting.value) {
-      if (selected.value.includes(session.id + '')) {
-        selected.value = selected.value.filter((id) => id !== session.id + '');
-      } else {
-        selected.value.push(session.id + '');
-      }
-    } else {
-      manageSessionModal.value!.show();
-      try {
-        selectedSession.value = (
-          await user.client!.getSelfSession(session.id + '')
-        ).result;
-      } catch (e) {
-        console.error(e);
-        toast.clientError();
-        await fetchSessions();
-        manageSessionModal.value!.hide();
-      }
+    manageSessionModal.value!.show();
+    try {
+      selectedSession.value = (
+        await user.client!.getSelfSession(session.id + '')
+      ).result;
+    } catch (e) {
+      console.error(e);
+      toast.clientError();
+      await fetchSessions();
+      manageSessionModal.value!.hide();
     }
   }
 
@@ -622,7 +641,6 @@
     if (!choice) {
       await confirmDeleteModal.value!.hide();
       selected.value = [];
-      selecting.value = false;
       return;
     }
     try {
@@ -633,7 +651,7 @@
           await confirmDeleteModal.value!.hide();
           await user.logout();
         } else {
-          cancelSelection();
+          selected.value = [];
           toast.show(`Deleted ${status} sessions.`);
           await fetchSessions();
           fullscreenLoadingMessage.value!.hide();
@@ -663,7 +681,7 @@
         newName.name,
       );
       if (status) {
-        cancelSelection();
+        selectedSession.value = null;
         toast.show('Session renamed.');
         await fetchSessions();
         await renameSessionModal.value!.hide();
@@ -672,11 +690,6 @@
       console.error(e);
       toast.clientError();
     }
-  }
-
-  function cancelSelection() {
-    selected.value = [];
-    selecting.value = false;
   }
 
   async function registerSession(fart: any) {
@@ -781,5 +794,85 @@
 
   .switch-container.indent-3 {
     margin-left: 6rem;
+  }
+
+  .side-drawer-container {
+    display: flex;
+    min-height: 60vh;
+  }
+
+  .side-drawer-companion-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    flex: 1;
+    min-height: 0;
+    padding: 1rem 4rem;
+    text-align: center;
+  }
+
+  @media (max-width: 768px) {
+    .side-drawer-companion-content {
+      padding: 1rem 1rem;
+    }
+  }
+
+  .side-button-container {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    padding: 1rem;
+    gap: 1rem;
+    width: stretch;
+  }
+
+  .side-button-container > a,
+  .side-button-container > button,
+  .side-button-container > a :deep(button) {
+    width: stretch;
+  }
+
+  :deep(.list-view) {
+    width: stretch;
+  }
+
+  :deep(.list-item) {
+    cursor: pointer;
+    overflow: hidden;
+    transition: background var(--theme-switch-time) ease;
+  }
+
+  :deep(.list-item:hover),
+  :deep(.list-item:focus-visible) {
+    background: var(--look-page-card);
+  }
+
+  :deep(.session-name) {
+    min-width: 0;
+  }
+
+  :deep(.session-name.current-session) {
+    font-weight: bold;
+  }
+
+  span.list-button {
+    display: inline-block;
+    width: 24px;
+    height: 24px;
+    background-color: var(--look-page-text);
+    transition: background-color var(--theme-switch-time) ease;
+    cursor: pointer;
+  }
+
+  span.list-button.delete {
+    background-color: var(--look-dangerous-text);
+    mask: url('!/images/close.svg') center / contain no-repeat;
+  }
+
+  @media (max-width: 32rem) {
+    :deep(.session-id) {
+      display: none;
+    }
   }
 </style>

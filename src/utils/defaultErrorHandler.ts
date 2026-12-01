@@ -1,8 +1,13 @@
+// In-House Modules
 import Cumulonimbus from 'cumulonimbus-wrapper';
+
+// Store Modules
 import toLogin from './toLogin.js';
-import { toastStore } from '@/stores/toast.js';
-import { userStore } from '@/stores/user.js';
-import { Router } from 'vue-router';
+import { toastStore } from '$/toast.js';
+import { userStore } from '$/user.js';
+
+// External Modules
+import { type Router } from 'vue-router';
 
 export type ErrorHandledReason =
   | 'NOT_RESPONSE_ERROR'
@@ -33,6 +38,19 @@ export default async function defaultErrorHandler(
   // Get the stores and components we need
   const user = userStore(),
     toast = toastStore();
+
+  // Handle fetch related errors.
+  /// Handle aborted fetch requests.
+  if (error.name === 'AbortError') {
+    console.warn('Fetch request was aborted.', error);
+    return 'OK';
+  }
+  /// Handle fetch TypeError
+  if (error instanceof TypeError) {
+    console.warn('Fetch request failed with TypeError.', error);
+    toast.networkError();
+    return 'OK';
+  }
 
   if (!(error instanceof Cumulonimbus.ResponseError)) {
     // Log the error to the console.

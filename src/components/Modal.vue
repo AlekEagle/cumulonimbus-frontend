@@ -9,7 +9,7 @@
         <h1 class="modal-title" v-text="title" />
         <img
           class="modal-close"
-          src="@/assets/images/close.svg"
+          src="!/images/close.svg"
           alt="Close Modal"
           v-if="dismissible"
           @click="__hide"
@@ -32,7 +32,7 @@
   // No Vue Components to import here.
 
   // In-House Modules
-  import { wait } from '@/utils/wait.js';
+  import { wait } from '#/wait.js';
 
   // Store Modules
   // No Store Modules to import here.
@@ -85,7 +85,7 @@
 
 <style>
   .modal-container {
-    background-color: var(--ui-fs-overlay-background);
+    background-color: var(--look-fullscreen-background);
     transition: background-color 0.25s;
     width: 100%;
     height: 100%;
@@ -108,9 +108,11 @@
   }
 
   .modal {
-    background-color: var(--ui-background);
-    border: 1px solid var(--ui-border);
-    transition: border 0.25s, background-color 0.25s;
+    background-color: var(--look-page);
+    border: 1px solid var(--look-page-text);
+    transition:
+      border 0.25s,
+      background-color 0.25s;
     border-radius: 10px;
     display: grid;
     width: fit-content;
@@ -148,7 +150,7 @@
     user-select: none;
   }
 
-  html.dark-theme .modal img.modal-close {
+  html.dark-mode .modal img.modal-close {
     filter: invert(100%);
   }
 
@@ -158,7 +160,7 @@
     align-self: stretch;
     justify-self: stretch;
     text-align: center;
-    font-family: var(--font-body);
+    font-family: var(--font-standard);
     font-size: 18px;
     padding: 0 5px;
   }
@@ -181,7 +183,10 @@
 
   .modal-enter-active,
   .modal-leave-active {
-    transition: opacity 0.4s, backdrop-filter 0.4s, -webkit-backdrop-filter 0.4s;
+    transition:
+      opacity 0.4s,
+      backdrop-filter 0.4s,
+      -webkit-backdrop-filter 0.4s;
   }
 
   .modal-enter-from,

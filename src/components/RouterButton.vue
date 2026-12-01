@@ -4,10 +4,10 @@
     @click.prevent="navigate"
     :title="props.title"
     tabindex="-1"
-    class="router-button-link"
+    class="link-button"
   >
-    <button :title="props.title">
-      <slot>Place</slot>
+    <button :title="props.title" :disabled="props.disabled" tabindex="0">
+      <span v-text="props.text" />
     </button>
   </a>
 </template>
@@ -23,10 +23,11 @@
   // No Store Modules to import here.
 
   // External Modules
+  import { computed } from 'vue';
   import { useRouter } from 'vue-router';
 
   function isExternal(url: string) {
-    return ( ( url.indexOf(':') > -1 || url.indexOf('//') > -1 ));
+    return url.indexOf(':') > -1 || url.indexOf('//') > -1;
   }
 
   const props = defineProps({
@@ -38,27 +39,23 @@
         type: null,
         required: true,
       },
+      text: {
+        type: String,
+        default: 'Place',
+      },
+      disabled: {
+        type: Boolean,
+        default: false,
+      },
     }),
     router = useRouter(),
-    displayLink = router.resolve(props.to).href;
+    displayLink = computed(() =>
+      props.disabled ? 'about:blank' : router.resolve(props.to).href,
+    );
 
   async function navigate() {
+    if (props.disabled) return;
     if (!isExternal(props.to)) await router.push(props.to);
     else window.open(props.to, '_blank');
   }
 </script>
-
-<style>
-  .quick-action-buttons-container a.router-button-link {
-    margin-left: 5px;
-    margin-right: 5px;
-  }
-
-  a.router-button-link {
-    margin: 5px 0;
-  }
-
-  a.router-button-link button {
-    margin: 0;
-  }
-</style>

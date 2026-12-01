@@ -1,5 +1,5 @@
 // In-House Modules
-import persistPiniaRef from '@/utils/persistPiniaRef.js';
+import persistPiniaRef from '#/persistPiniaRef.js';
 
 // Other Store Modules
 // No Other Store Modules to import here.
@@ -28,6 +28,9 @@ export const displayPrefStore = defineStore('displayPref', () => {
   // -- Items Per Page --
   const itemsPerPage = ref(50);
   persistPiniaRef(itemsPerPage, 'itemsPerPage', { immediate: true });
+  // -- Prefers List Views --
+  const prefersListViews = ref(false);
+  persistPiniaRef(prefersListViews, 'prefersListViews', { immediate: true });
   // More persistent refs can be added here
   // --- End Persistent Refs ---
   // --- Internal Values ---
@@ -46,26 +49,30 @@ export const displayPrefStore = defineStore('displayPref', () => {
       reactivePreferenceWatcher();
       reactivePreferenceWatcher = null;
     }
+    html.classList.remove('dark-mode');
+    html.classList.remove('light-mode');
     switch (newThemeVal) {
       case Theme.LIGHT:
-        html.classList.remove('dark-theme');
-        metaThemeColor.setAttribute('content', '#ffffff');
+        html.classList.add('light-mode');
+        metaThemeColor.setAttribute('content', '#0a2540');
         break;
       case Theme.DARK:
-        html.classList.add('dark-theme');
-        metaThemeColor.setAttribute('content', '#212121');
+        html.classList.add('dark-mode');
+        metaThemeColor.setAttribute('content', '#09131f');
         break;
       case Theme.SYSTEM:
         if (!reactivePreferenceWatcher) {
           reactivePreferenceWatcher = watch(
             preferredDark,
             (newVal: boolean) => {
+              html.classList.remove('dark-mode');
+              html.classList.remove('light-mode');
               if (newVal) {
-                html.classList.add('dark-theme');
-                metaThemeColor.setAttribute('content', '#212121');
+                html.classList.add('dark-mode');
+                metaThemeColor.setAttribute('content', '#09131f');
               } else {
-                html.classList.remove('dark-theme');
-                metaThemeColor.setAttribute('content', '#ffffff');
+                html.classList.add('light-mode');
+                metaThemeColor.setAttribute('content', '#0a2540');
               }
             },
             { immediate: true },
@@ -95,5 +102,6 @@ export const displayPrefStore = defineStore('displayPref', () => {
     hour12,
     itemsPerPage,
     preferredDark,
+    prefersListViews,
   };
 });

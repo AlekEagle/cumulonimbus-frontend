@@ -154,29 +154,29 @@
 
 <script lang="ts" setup>
   // Vue Components
-  import BackButton from '@/components/BackButton.vue';
-  import ConfirmModal from '@/components/ConfirmModal.vue';
-  import ContentBox from '@/components/ContentBox.vue';
-  import FormModal from '@/components/FormModal.vue';
-  import FullscreenLoadingMessage from '@/components/FullscreenLoadingMessage.vue';
-  import LoadingMessage from '@/components/LoadingMessage.vue';
-  import ProgressBar from '@/components/ProgressBar.vue';
-  import Separator from '@/components/Separator.vue';
+  import BackButton from '&/BackButton.vue';
+  import ConfirmModal from '&/ConfirmModal.vue';
+  import ContentBox from '&/ContentBox.vue';
+  import FormModal from '&/FormModal.vue';
+  import FullscreenLoadingMessage from '&/FullscreenLoadingMessage.vue';
+  import LoadingMessage from '&/LoadingMessage.vue';
+  import ProgressBar from '&/ProgressBar.vue';
+  import Separator from '&/Separator.vue';
 
   // In-House Modules
-  import backWithFallback from '@/utils/routerBackWithFallback.js';
-  import downloadBlob from '@/utils/downloadBlob.js';
-  import fetchWithProgress from '@/utils/fetchWithProgress.js';
-  import fileIcon from '@/assets/images/file.svg';
-  import profileIcon from '@/assets/images/profile.svg';
-  import size from '@/utils/size.js';
-  import toDateString from '@/utils/toDateString.js';
+  import useBackWithFallback from '#/useBackWithFallback.js';
+  import downloadBlob from '#/downloadBlob.js';
+  import fetchWithProgress from '#/fetchWithProgress.js';
+  import fileIcon from '!/images/file.svg';
+  import profileIcon from '!/images/profile.svg';
+  import size from '#/size.js';
+  import toDateString from '#/toDateString.js';
 
   // Store Modules
-  import { fileStore } from '@/stores/staff-space/file.js';
-  import { filesStore } from '@/stores/staff-space/files.js';
-  import { toastStore } from '@/stores/toast.js';
-  import { userStore, cumulonimbusOptions } from '@/stores/user.js';
+  import { fileStore } from '$/staff-space/file.js';
+  import { filesStore } from '$/staff-space/files.js';
+  import { toastStore } from '$/toast.js';
+  import { userStore } from '$/user.js';
 
   // External Modules
   import { ref, onMounted, computed, watch } from 'vue';
@@ -188,11 +188,9 @@
     file = fileStore(),
     files = filesStore(),
     router = useRouter(),
+    backWithFallback = useBackWithFallback(),
     fileUrl = computed(() => {
-      if (file.data)
-        if (import.meta.env.MODE === 'development')
-          return `http://${new URL(cumulonimbusOptions.baseURL!).hostname}:8090/${file.data.id}`;
-        else return `https://cdn.alekeagle.me/${file.data.id}`;
+      if (file.data) return `${__CDN_BASE_URL__}/${file.data.id}`;
     }),
     filename = computed(() => {
       if (file.data) return file.data.name ?? file.data.id;
@@ -284,7 +282,7 @@
         toast.show('File deleted.');
         await deleteFileModal.value!.hide();
         await files.getFiles(files.page);
-        await backWithFallback(router, '/staff/files', true);
+        await backWithFallback('/staff/files', true);
       }
     } catch (e) {
       console.error(e);
@@ -324,7 +322,7 @@
             case 404:
               toast.show('File has been deleted.');
               await files.getFiles(files.page);
-              await backWithFallback(router, '/staff/files', true);
+              await backWithFallback('/staff/files', true);
               break;
             default:
               toast.show('Failed to download file.');

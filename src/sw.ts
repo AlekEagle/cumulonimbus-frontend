@@ -2,7 +2,7 @@
 
 declare var self: ServiceWorkerGlobalScope;
 
-import { Router, RouteParams } from './utils/swRouter.js';
+import { Router, type RouteParams } from './utils/swRouter.js';
 
 // ---- Constants ----
 
@@ -12,14 +12,21 @@ const precacheManifest = self.__WB_MANIFEST;
 // Router setup
 const router = new Router();
 
+const scopeURL = new URL(self.registration.scope),
+  thumbnailBaseURL = new URL(
+    '__THUMBNAIL_BASE_URL__' in globalThis
+      ? __THUMBNAIL_BASE_URL__
+      : `${scopeURL.protocol}//${scopeURL.hostname}:8100/`, // Construct the default thumbnail base URL for local development
+  );
+
 // BaseThumbnailURLs is a map of environments to regexps that match the base URL of the thumbnail server.
-const BaseThumbnailURLs: { [key: string]: RegExp } = {
-  production: new RegExp(
-    `previews\\.${self.location.hostname.replace('.', '\\.')}`,
-  ),
-  ptb: new RegExp('previews\\.alekeagle\\.me'),
-  development: /localhost(?::\d{1,5})?/,
-};
+const thumbnailHostRegex = new RegExp(
+  thumbnailBaseURL.hostname.replace('.', '\\.') + thumbnailBaseURL.port === ''
+    ? ''
+    : `:${thumbnailBaseURL.port}`,
+);
+
+//lol
 
 // ---- Debugging functions ----
 
@@ -39,11 +46,11 @@ async function claimClients(skipWaiting: boolean = false): Promise<void> {
   return await self.clients.claim();
 }
 
-async function messageClients(message: any): Promise<void> {
-  debugLog('ServiceWorkerMessageClients', 'Messaging clients...', message);
+async function messageClients(type: string, data?: any): Promise<void> {
+  debugLog('ServiceWorkerMessageClients', 'Messaging clients...', type, data);
   const clients = await self.clients.matchAll();
   for (const client of clients) {
-    client.postMessage(message);
+    client.postMessage({ type, data });
   }
   debugLog('ServiceWorkerMessageClients', 'Messaging complete.');
 }
@@ -104,7 +111,7 @@ self.addEventListener('install', async (event) => {
     debugLog('ServiceWorkerInstall', 'Old cache cleared.');
     await threadedPrecache(urlsToCache);
     await claimClients(true);
-    await messageClients({ type: 'update-complete' });
+    await messageClients('update-complete');
   } catch (err) {
     errorLog('ServiceWorkerInstall', err);
   }
@@ -144,7 +151,7 @@ router.addRoute(
     if (
       options.request.method !== 'GET' || // Only cache GET requests
       options.url.pathname.match(/^\/api\/?/) || // Don't cache API requests
-      options.url.host.match(BaseThumbnailURLs[import.meta.env.MODE]) || // Don't cache thumbnails, they have their own cache.
+      options.url.host.match(thumbnailHostRegex) || // Don't cache thumbnails, they have their own cache.
       options.url.protocol === 'chrome-extension:' || // Don't cache chrome extensions
       import.meta.env.MODE === 'development' // Don't cache anything! (This is a development service worker.)
     ) {
@@ -338,7 +345,7 @@ router.addRoute((options) => {
 
   if (
     options.request.method === 'GET' &&
-    options.url.host.match(BaseThumbnailURLs[import.meta.env.MODE])
+    options.url.host.match(thumbnailHostRegex)
   )
     return true;
   return false;

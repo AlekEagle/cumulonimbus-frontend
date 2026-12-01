@@ -1,87 +1,90 @@
 <template>
-  <h1>Second Factors</h1>
-  <h2>Your registered second factors.</h2>
-  <div class="quick-action-buttons-container">
-    <BackButton fallback="/dashboard/account" />
-    <template v-if="!selecting">
-      <button @click="selecting = true" :disabled="secondFactors.loading">
-        Select...
-      </button>
-      <button @click="deleteAllSecondFactorsModal?.show()">Delete All</button>
-      <button
-        @click="beginRegenerateBackupCodes"
-        :disabled="secondFactors.data ? secondFactors.data.count < 1 : true"
-      >
-        Regenerate Backup Codes
-      </button>
-    </template>
-    <template v-else>
-      <button @click="cancelSelection" :disabled="secondFactors.loading">
-        Cancel Selection
-      </button>
-      <button
-        @click="confirmDeleteMultipleModal?.show()"
+  <div class="side-drawer-container">
+    <SideDrawer>
+      <div class="side-button-container">
+        <BackButton fallback="/dashboard/account" />
+        <button
+          title="Enroll a new second factor for authentication!"
+          @click="registerNewSecondFactorModal?.show()"
+        >
+          Register New
+        </button>
+        <button
+          @click="beginRegenerateBackupCodes"
+          title="Regenerate your backup codes."
+          v-if="secondFactors.data ? secondFactors.data.count > 0 : false"
+        >
+          Regenerate Backup Codes
+        </button>
+        <button
+          @click="confirmDeleteMultipleModal!.show()"
+          title="Delete selected second factors."
+          v-if="selected.length > 0"
+        >
+          Delete Selected
+        </button>
+        <button
+          @click="deleteAllSecondFactorsModal?.show()"
+          title="Delete all your second factors."
+          v-if="secondFactors.data ? secondFactors.data.count > 0 : false"
+        >
+          Delete All
+        </button>
+      </div>
+    </SideDrawer>
+    <div class="side-drawer-companion-content">
+      <h2>Your Second Factors</h2>
+      <Paginator
+        v-model="page"
+        @page-change="fetchSecondFactors"
+        :item-count="secondFactors.data?.count || 0"
         :disabled="secondFactors.loading"
       >
-        Delete Selected
-      </button>
-    </template>
+        <template v-if="!secondFactors.loading">
+          <template v-if="!secondFactors.errored">
+            <ListView v-if="secondFactors.data && secondFactors.data.count > 0">
+              <ListItem
+                v-for="factor in secondFactors.data.items"
+                :key="factor.id"
+                :title="factor.name"
+                @click="onSecondFactorClick(factor)"
+              >
+                <ListColumn fit-content dont-pass-click>
+                  <Checkmark
+                    :checked="selected.includes(factor.id + '')"
+                    @change="toggleSelection(factor.id + '')"
+                  />
+                </ListColumn>
+                <ListColumn class="factor-name">{{ factor.name }}</ListColumn>
+                <ListColumn no-wrap class="factor-id">
+                  <Code inline :raw-text="factor.id" />
+                </ListColumn>
+                <ListColumn fit-content dont-pass-click>
+                  <span
+                    class="list-button delete"
+                    @click.stop="selectAndAskDelete(factor.id)"
+                  />
+                </ListColumn>
+              </ListItem>
+            </ListView>
+            <div v-else class="no-content-container">
+              <h1>No second factors found.</h1>
+              <button @click="registerNewSecondFactorModal?.show()">
+                Register New Second Factor
+              </button>
+            </div>
+          </template>
+          <template v-else>
+            <h1>Something went wrong.</h1>
+            <button @click="fetchSecondFactors">Try again</button>
+          </template>
+        </template>
+        <template v-else>
+          <LoadingMessage spinner />
+        </template>
+      </Paginator>
+    </div>
   </div>
-
-  <Paginator
-    v-model="page"
-    @page-change="fetchSecondFactors"
-    :item-count="secondFactors.data?.count || 0"
-    :disabled="secondFactors.loading"
-  >
-    <template v-if="!secondFactors.loading">
-      <template v-if="!secondFactors.errored">
-        <div
-          v-if="secondFactors.data && secondFactors.data.count > 0"
-          class="content-box-container grow"
-        >
-          <SelectableContentBox
-            v-for="secondFactor in secondFactors.data.items"
-            :key="secondFactor.id"
-            :title="secondFactor.name"
-            :selecting="selecting"
-            :src="infoIcon"
-            theme-safe
-            :selected="selected.includes(secondFactor.id + '')"
-            @click="onSecondFactorClick(secondFactor)"
-          >
-            Click me to manage this second factor.
-          </SelectableContentBox>
-          <ContentBox
-            v-if="!selecting"
-            theme-safe
-            :src="plusIcon"
-            @click="registerNewSecondFactorModal?.show()"
-            title="Register New Second Factor"
-          >
-            Help increase your account security by registering a new second
-            factor.
-          </ContentBox>
-        </div>
-        <div v-else class="content-box-container">
-          <ContentBox
-            theme-safe
-            :src="plusIcon"
-            @click="registerNewSecondFactorModal?.show()"
-            title="Register New Second Factor"
-          >
-            Help increase your account security by registering a new second
-            factor.
-          </ContentBox>
-        </div>
-      </template>
-      <div class="no-content-container" v-else>
-        <h1>Something went wrong.</h1>
-        <button @click="fetchSecondFactors">Retry</button>
-      </div>
-    </template>
-    <SkeletonContentBoxes v-else />
-  </Paginator>
 
   <ConfirmModal
     ref="manageSecondFactorModal"
@@ -93,19 +96,25 @@
     <template v-if="!!selectedFactor">
       <span class="sb-code-label">
         <p>Type:</p>
-        <code v-text="selectedFactor.type" />
+        <Code inline :raw-text="selectedFactor.type" />
       </span>
       <span class="sb-code-label">
         <p>Registered:</p>
-        <code v-text="toDateString(new Date(selectedFactor.createdAt))" />
+        <Code
+          inline
+          :raw-text="toDateString(new Date(selectedFactor.createdAt))"
+        />
       </span>
       <span class="sb-code-label">
         <p>Last Updated:</p>
-        <code v-text="toDateString(new Date(selectedFactor.updatedAt))" />
+        <Code
+          inline
+          :raw-text="toDateString(new Date(selectedFactor.updatedAt))"
+        />
       </span>
       <span class="sb-code-label">
         <p>Last Used:</p>
-        <code v-text="selectedFactorFuzzyLastUsedAt" />
+        <Code inline :raw-text="selectedFactorFuzzyLastUsedAt" />
       </span>
     </template>
     <LoadingMessage spinner v-else />
@@ -248,7 +257,7 @@
     :disabled="secondFactors.loading"
     confirm-button="Register"
   >
-    <p>Time Remaining: <code v-text="registrationTimeout" /></p>
+    <p>Time Remaining: <Code inline :raw-text="registrationTimeout" /></p>
     <template v-if="registrationData!.type === 'totp'">
       <p>
         Please click or scan the QR code below to register your new
@@ -261,7 +270,7 @@
         If you are unable to scan the QR code, you can manually enter the
         following code into your authenticator app:
       </p>
-      <code v-text="registrationData?.secret" />
+      <Code :raw-text="registrationData?.secret" copy />
 
       <p>
         Once you've completed that, please enter the code generated by your
@@ -329,27 +338,33 @@
 
 <script lang="ts" setup>
   // Vue Components
-  import BackButton from '@/components/BackButton.vue';
-  import ContentBox from '@/components/ContentBox.vue';
-  import Paginator from '@/components/Paginator.vue';
-  import SelectableContentBox from '@/components/SelectableContentBox.vue';
-  import SkeletonContentBoxes from '@/components/SkeletonContentBoxes.vue';
-  import ConfirmModal from '@/components/ConfirmModal.vue';
-  import FormModal from '@/components/FormModal.vue';
-  import LoadingMessage from '@/components/LoadingMessage.vue';
-  import Modal from '@/components/Modal.vue';
+  import BackButton from '&/BackButton.vue';
+  import Checkmark from '&/Checkmark.vue';
+  import Code from '&/Code.vue';
+  import ContentBox from '&/ContentBox.vue';
+  import ListColumn from '&/ListColumn.vue';
+  import ListItem from '&/ListItem.vue';
+  import ListView from '&/ListView.vue';
+  import Paginator from '&/Paginator.vue';
+  import SelectableContentBox from '&/SelectableContentBox.vue';
+  import SideDrawer from '&/SideDrawer.vue';
+  import SkeletonContentBoxes from '&/SkeletonContentBoxes.vue';
+  import ConfirmModal from '&/ConfirmModal.vue';
+  import FormModal from '&/FormModal.vue';
+  import LoadingMessage from '&/LoadingMessage.vue';
+  import Modal from '&/Modal.vue';
 
   // In-House Modules
   import Cumulonimbus from 'cumulonimbus-wrapper';
-  import infoIcon from '@/assets/images/info.svg';
-  import plusIcon from '@/assets/images/plus.svg';
-  import toDateString from '@/utils/toDateString.js';
-  import { useFuzzyTimeString } from '@/utils/time.js';
+  import infoIcon from '!/images/info.svg';
+  import plusIcon from '!/images/plus.svg';
+  import toDateString from '#/toDateString.js';
+  import { useFuzzyTimeString } from '#/time.js';
 
   // Store Modules
-  import { secondFactorsStore } from '@/stores/user-space/secondFactors.js';
-  import { toastStore } from '@/stores/toast.js';
-  import { userStore } from '@/stores/user.js';
+  import { secondFactorsStore } from '$/user-space/secondFactors.js';
+  import { toastStore } from '$/toast.js';
+  import { userStore } from '$/user.js';
 
   // External Modules
   import { ref, onMounted, computed } from 'vue';
@@ -359,7 +374,6 @@
   const secondFactors = secondFactorsStore(),
     toast = toastStore(),
     user = userStore(),
-    selecting = ref(false),
     selected = ref<string[]>([]),
     selectedFactor = ref<Cumulonimbus.Data.SecondFactor | null>(null),
     selectedFactorFuzzyLastUsedAt = computed(() =>
@@ -404,24 +418,29 @@
     }
   }
 
+  function toggleSelection(secondFactorId: string) {
+    if (selected.value.includes(secondFactorId)) {
+      selected.value = selected.value.filter((id) => id !== secondFactorId);
+    } else {
+      selected.value.push(secondFactorId);
+    }
+  }
+
+  async function selectAndAskDelete(secondFactorId: string) {
+    selectedFactor.value = (
+      await user.client!.getSelfSecondFactor(secondFactorId)
+    ).result;
+    confirmDeleteModal.value?.show();
+  }
+
   async function onSecondFactorClick(
     secondFactor: Pick<Cumulonimbus.Data.SecondFactor, 'id' | 'name'>,
   ) {
-    if (selecting.value) {
-      if (selected.value.includes(secondFactor.id + '')) {
-        selected.value = selected.value.filter(
-          (id) => id !== secondFactor.id + '',
-        );
-      } else {
-        selected.value.push(secondFactor.id + '');
-      }
-    } else {
-      selectedFactor.value = (
-        await user.client!.getSelfSecondFactor(secondFactor.id)
-      ).result;
+    selectedFactor.value = (
+      await user.client!.getSelfSecondFactor(secondFactor.id)
+    ).result;
 
-      manageSecondFactorModal.value?.show();
-    }
+    manageSecondFactorModal.value?.show();
   }
 
   onMounted(fetchSecondFactors);
@@ -485,7 +504,6 @@
   }
 
   function cancelSelection() {
-    selecting.value = false;
     selected.value = [];
   }
 
@@ -632,7 +650,7 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'cumulonimbus-backup-codes.txt';
+    a.download = `cumulonimbus-backup-codes_${user.account!.user.username}.txt`;
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -649,3 +667,81 @@
     }
   }
 </script>
+
+<style scoped>
+  .side-drawer-container {
+    display: flex;
+    min-height: 60vh;
+  }
+
+  .side-drawer-companion-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    flex: 1;
+    min-height: 0;
+    padding: 1rem 4rem;
+    text-align: center;
+  }
+
+  @media (max-width: 768px) {
+    .side-drawer-companion-content {
+      padding: 1rem 1rem;
+    }
+  }
+
+  .side-button-container {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    padding: 1rem;
+    gap: 1rem;
+    width: stretch;
+  }
+
+  .side-button-container > a,
+  .side-button-container > button,
+  .side-button-container > a :deep(button) {
+    width: stretch;
+  }
+
+  :deep(.list-view) {
+    width: stretch;
+  }
+
+  :deep(.list-item) {
+    cursor: pointer;
+    overflow: hidden;
+    transition: background var(--theme-switch-time) ease;
+  }
+
+  :deep(.list-item:hover),
+  :deep(.list-item:focus-visible) {
+    background: var(--look-page-card);
+  }
+
+  :deep(.factor-name) {
+    min-width: 0;
+  }
+
+  span.list-button {
+    display: inline-block;
+    width: 24px;
+    height: 24px;
+    background-color: var(--look-page-text);
+    transition: background-color var(--theme-switch-time) ease;
+    cursor: pointer;
+  }
+
+  span.list-button.delete {
+    background-color: var(--look-dangerous-text);
+    mask: url('!/images/close.svg') center / contain no-repeat;
+  }
+
+  @media (max-width: 32rem) {
+    :deep(.factor-id) {
+      display: none;
+    }
+  }
+</style>

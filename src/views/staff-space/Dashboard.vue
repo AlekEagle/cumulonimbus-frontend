@@ -1,11 +1,4 @@
 <template>
-  <h1>Staff Dashboard</h1>
-  <h2>Welcome, {{ user.account?.user.username ?? 'loading' }}!</h2>
-  <div class="quick-action-buttons-container">
-    <RouterButton to="/dashboard" title="Go to User Dashboard">
-      User Dashboard
-    </RouterButton>
-  </div>
   <div class="content-box-container grow">
     <ContentBox title="Users" :src="profileIcon" theme-safe to="/staff/users">
       See and manage all users.
@@ -45,20 +38,17 @@
 
 <script lang="ts" setup>
   // Vue Components
-  import ContentBox from '@/components/ContentBox.vue';
-  import RouterButton from '@/components/RouterButton.vue';
+  import ContentBox from '&/ContentBox.vue';
 
   // In-House Modules
-  import fileIcon from '@/assets/images/file.svg';
-  import gearIcon from '@/assets/images/gear.svg';
-  import infoIcon from '@/assets/images/info.svg';
-  import profileIcon from '@/assets/images/profile.svg';
+  import fileIcon from '!/images/file.svg';
+  import gearIcon from '!/images/gear.svg';
+  import infoIcon from '!/images/info.svg';
+  import profileIcon from '!/images/profile.svg';
 
   // Store Modules
-  import { userStore } from '@/stores/user.js';
+  // No Store Modules to import here.
 
   // External Modules
   // No External Modules to import here.
-
-  const user = userStore();
 </script>

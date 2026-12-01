@@ -1,11 +1,12 @@
 <template>
-  <span class="checkmark-container">
+  <span :class="{ 'checkmark-container': true, 'disabled': props.disabled }">
     <label class="checkmark-box" :class="{ checked }">
       <input
         ref="checkbox"
         type="checkbox"
         :name="name"
         v-model="checked"
+        :disabled="props.disabled"
         @change="emit('change')"
       />
       <svg class="checkmark" viewBox="0 0 24 24" aria-hidden="true">
@@ -15,7 +16,7 @@
     <p
       v-if="$slots.default"
       class="checkmark-label"
-      @click.self="checked = !checked"
+      @click.self="checked = props.disabled ? checked : !checked"
     >
       <slot />
     </p>
@@ -40,6 +41,7 @@
   const props = defineProps<{
     checked?: boolean;
     name?: string;
+    disabled?: boolean;
   }>();
 
   watch(
@@ -64,6 +66,12 @@
     margin: 0.5rem 0;
     cursor: pointer;
   }
+
+  .checkmark-container.disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
   .checkmark-box {
     display: inline-flex;
     position: relative;
@@ -73,21 +81,21 @@
     height: 25px;
     width: 25px;
     align-items: center;
-    background-color: var(--ui-background);
-    border: 1px solid var(--ui-border);
+    background-color: var(--look-switch-track);
+    border: 1px solid var(--look-switch-border);
     border-radius: 10px;
     overflow: hidden;
     transition:
-      border 0.25s,
-      background-color 0.25s;
+      border var(--theme-switch-time) ease,
+      background-color var(--theme-switch-time) ease;
     cursor: pointer;
     user-select: none;
     -moz-user-select: none;
     -webkit-user-select: none;
   }
 
-  .checkmark-box:hover {
-    border: 1px solid var(--ui-border-hover);
+  .disabled .checkmark-box {
+    cursor: not-allowed;
   }
 
   .checkmark-box input {
@@ -120,7 +128,7 @@
     width: 20px;
     height: 20px;
     fill: none;
-    stroke: var(--ui-foreground);
+    stroke: black;
     stroke-width: 3;
     stroke-linecap: round;
     stroke-linejoin: round;
@@ -140,7 +148,7 @@
     font-weight: 600;
     font-size: 20px;
     font-family: var(--font-heading);
-    color: var(--ui-foreground);
+    color: var(--look-switch-text);
     user-select: none;
     -moz-user-select: none;
     -webkit-user-select: none;

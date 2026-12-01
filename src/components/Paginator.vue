@@ -1,5 +1,5 @@
 <template>
-  <p v-text="pageIndicatorText" />
+  <p class="page-indicator" v-text="pageIndicatorText" />
   <div class="paginator-controls paginator-controls-top">
     <button @click="prevPage" :disabled="0 >= page || disabled"> Prev </button>
     <input
@@ -44,7 +44,7 @@
       Next
     </button>
   </div>
-  <p v-text="pageIndicatorText" />
+  <p class="page-indicator" v-text="pageIndicatorText" />
 </template>
 
 <script lang="ts" setup>
@@ -55,7 +55,7 @@
   // No In-House Modules to import here.
 
   // Store Modules
-  import { displayPrefStore } from '@/stores/displayPref.js';
+  import { displayPrefStore } from '$/displayPref.js';
 
   // External Modules
   import { onMounted, computed, watchEffect } from 'vue';
@@ -159,14 +159,20 @@
 </script>
 
 <style>
+  .page-indicator {
+    text-align: center;
+    margin: 5px 0;
+  }
+
   .paginator-controls {
     width: fit-content;
     margin: 0 auto;
   }
 
   .paginator-controls input {
-    width: 6ch;
+    width: calc(3ch + 3rem);
     margin: 0 0.5ch;
+    text-align: center;
   }
 
   .paginator-controls.paginator-controls-top {
