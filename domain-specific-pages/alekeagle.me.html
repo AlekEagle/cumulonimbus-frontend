@@ -4,6 +4,15 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <script>
+      function isInsideIframe() {
+        try {
+          return window.self !== window.top;
+        } catch (e) {
+          // Accessing window.top throws a SecurityError in strict cross-origin frames
+          return true;
+        }
+      }
+
       window.addEventListener('message', (event) => {
         if (event.data && event.data.type === 'ready-to-receive') {
           const data = {
@@ -21,8 +30,11 @@
       });
 
       // Is this in an iframe?
-      if (window.self !== window.top) {
-        window.parent.postMessage({ type: 'ready-to-send' }, '*');
+      if (isInsideIframe()) {
+        window.parent.postMessage(
+          { type: 'ready-to-send' },
+          'https://cumulonimbus.link',
+        );
       } else {
         window.location.href = 'https://cumulonimbus.link';
       }
