@@ -27,6 +27,7 @@ jobs:
         run: npm run build-prod
       - name: Deploy Production Artifacts
         run: |
+          umask 022
           cp -R nginx/. /var/cumulonimbus-frontend/nginx/
           for d in domain-specific-pages dist; do
             find "/var/cumulonimbus-frontend/$d" -mindepth 1 -delete
@@ -34,6 +35,7 @@ jobs:
           done
       - name: Copy JWKS from API
         run: |
+          umask 022
           mkdir -p /var/cumulonimbus-frontend/dist/.well-known
           cp /var/cumulonimbus-api/certs/jwks.json /var/cumulonimbus-frontend/dist/.well-known/jwks.json
       - name: Test NGINX configuration
