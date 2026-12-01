@@ -392,7 +392,7 @@
 
     // Do we have any accounts stored in localStorage?
     const accounts = localStorage.getItem('accounts');
-    if (!accounts || accounts === '[]') {
+    if (!accounts || accounts === '{}') {
       // Open a hidden migration iframe to fetch accounts from alekeagle.me
       toast.show(
         'Trying to migrate settings from alekeagle.me...',
