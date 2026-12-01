@@ -365,27 +365,30 @@
   }
 
   onMounted(() => {
-    document.addEventListener('keydown', (event) => {
-      if (event.repeat || event.isComposing) return;
-      if (event.key == 'F3') debugVisible.value = !debugVisible.value;
+    if (import.meta.env.DEV) {
+      document.addEventListener('keydown', (event) => {
+        if (event.repeat || event.isComposing) return;
+        if (event.key == 'F3') debugVisible.value = !debugVisible.value;
 
-      // man vue's types sure are correct
-      debugSettings.value.forEach((setting: any) => {
-        if (setting.toggle != event.key) return;
+        // man vue's types sure are correct
+        debugSettings.value.forEach((setting: any) => {
+          if (setting.toggle != event.key) return;
 
-        switch (setting.type) {
-          case 'checkbox':
-            setting.value = !setting.value;
-            break;
-          case 'select':
-            const states = setting.toggleStates ?? setting.states;
-            const index =
-              states.findIndex((value: number) => value == setting.value) ?? -1;
-            setting.value = states?.[index + 1] ?? states[0];
-            break;
-        }
+          switch (setting.type) {
+            case 'checkbox':
+              setting.value = !setting.value;
+              break;
+            case 'select':
+              const states = setting.toggleStates ?? setting.states;
+              const index =
+                states.findIndex((value: number) => value == setting.value) ??
+                -1;
+              setting.value = states?.[index + 1] ?? states[0];
+              break;
+          }
+        });
       });
-    });
+    }
   });
 </script>
 

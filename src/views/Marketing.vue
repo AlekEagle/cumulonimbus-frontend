@@ -3,7 +3,8 @@
     <main class="content features-content">
       <section aria-labelledby="domain-list-title">
         <h2 id="domain-list-title">Choose the domain on your links</h2>
-        features sect
+        We've got several domain options for your links, allowing you to
+        customize and brand them as you see fit.
       </section>
 
       <section aria-labelledby="upload-tools-title">
@@ -30,17 +31,13 @@
 
       <section aria-labelledby="abuse report title">
         <h3 class="abuse-report-title">See something wrong?</h3>
-        Lorem ipsum dolor sit, amet consectetur adipisicing elit. Nostrum,
-        numquam dolores, placeat omnis explicabo sunt dicta harum velit earum
-        obcaecati odit aliquid error cumque. Enim maxime ut atque vero debitis?
+        Send us an email using the "Report abuse" link in the footer of the
+        page.
       </section>
 
       <section aria-labelledby="joke-filler-title">
         <h3 class="joke-filler-title">The only file host.*</h3>
-        Lorem, ipsum dolor sit amet consectetur adipisicing elit. Reiciendis ad
-        voluptatem, eos officia commodi voluptatum tenetur veritatis. Blanditiis
-        distinctio mollitia ducimus quisquam, exercitationem ea suscipit,
-        aperiam pariatur quod reprehenderit dolorum!
+        *Not the only one, but we like to think we're the best.
       </section>
     </div>
   </div>
