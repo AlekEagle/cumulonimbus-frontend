@@ -1,179 +1,136 @@
 <template>
-  <h1>Account</h1>
-  <h2>Make yourself at home.</h2>
-  <div class="quick-action-buttons-container">
-    <BackButton fallback="/dashboard" />
-    <button
-      @click="refreshUser()"
-      title="Refresh account details"
-      :disabled="user.loading"
-      >Refresh</button
-    >
+  <div class="side-drawer-container">
+    <SideDrawer>
+      <div class="side-button-container">
+        <BackButton fallback="/dashboard" />
+        <button
+          title="Change how some things are displayed on Cumulonimbus!"
+          @click="displayPrefsModal!.show()"
+        >
+          Display Preferences
+        </button>
+        <RouterButton
+          to="/dashboard/account/sessions"
+          title="Look at what devices you have signed in."
+          text="Manage Signed-in Devices"
+        />
+        <RouterButton
+          to="/dashboard/account/second-factors"
+          title="Manage your second factors."
+          text="Manage Second Factors"
+        />
+        <button
+          title="Clean up all sessions you might not recognize,"
+          @click="deleteSessionsModal!.show()"
+        >
+          Sign Out Everywhere
+        </button>
+        <button
+          title="Delete's all files that belong to you."
+          @click="deleteFilesModal!.show()"
+        >
+          Delete All Files
+        </button>
+        <button
+          title="Delete's your account."
+          @click="deleteAccountModal!.show()"
+        >
+          Delete Account
+        </button>
+      </div>
+    </SideDrawer>
+    <div class="side-drawer-companion-content">
+      <h2>Account Overview</h2>
+      <div class="account-info-container">
+        <div class="account-info-line">
+          <span>User ID:</span>
+          <div class="account-info-line-inner">
+            <Code inline :raw-text="user.account!.user.id" />
+          </div>
+        </div>
+        <div class="account-info-line">
+          <span>Username:</span>
+          <div class="account-info-line-inner">
+            <button
+              aria-label="Edit Username"
+              @click="usernameFormModal!.show()"
+            >
+              edit
+            </button>
+            <Code inline :raw-text="user.account!.user.username" />
+          </div>
+        </div>
+        <div class="account-info-line">
+          <span>Email:</span>
+          <div class="account-info-line-inner">
+            <button
+              aria-label="Edit Email Address"
+              @click="emailFormModal!.show()"
+            >
+              edit
+            </button>
+            <Code inline :raw-text="user.account!.user.email" />
+          </div>
+        </div>
+        <div class="account-info-line">
+          <span>Email Verified:</span>
+          <div class="account-info-line-inner">
+            <Code
+              v-if="user.account!.user.verifiedAt"
+              inline
+              :raw-text="toDateString(new Date(user.account!.user.verifiedAt))"
+            />
+            <template v-else>
+              <span>Not yet...</span>
+              <button
+                aria-label="Resend Verification Email"
+                @click="resendVerificationEmailModal!.show()"
+              >
+                resend
+              </button>
+            </template>
+          </div>
+        </div>
+        <div class="account-info-line">
+          <span>Domain:</span>
+          <div class="account-info-line-inner">
+            <button
+              aria-label="Edit Domain Selection"
+              @click="domainModal!.show()"
+            >
+              edit
+            </button>
+            <Code inline :raw-text="user.domain!" />
+          </div>
+        </div>
+        <div class="account-info-line">
+          <span>Last Used Backup Code:</span>
+          <div class="account-info-line-inner">
+            <Code
+              v-if="user.account!.user.twoFactorBackupCodeUsedAt"
+              inline
+              :raw-text="
+                toDateString(
+                  new Date(user.account!.user.twoFactorBackupCodeUsedAt),
+                )
+              "
+            />
+            <template v-else>
+              <span>Not yet...</span>
+            </template>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
-  <template v-if="!!user && !user.loading && !!user.account">
-    <div class="content-box-container">
-      <ContentBox
-        :title="user.account!.user.username"
-        theme-safe
-        :src="profileIcon"
-        nowrap
-      >
-        <span class="sb-code-label">
-          <p>ID:</p>
-          <code v-text="user.account!.user.id" />
-        </span>
-        <span class="sb-code-label">
-          <p>Email:</p>
-          <code v-text="user.account!.user.email" />
-        </span>
-        <span class="sb-code-label">
-          <p>Verified:</p>
-          <code
-            v-text="
-              user.account!.user.verifiedAt
-                ? toDateString(new Date(user.account.user!.verifiedAt))
-                : 'Not yet...'
-            "
-          />
-        </span>
-        <span class="sb-code-label">
-          <p>Domain:</p>
-          <code v-text="user.domain" />
-        </span>
-        <span class="sb-code-label">
-          <p>Updated:</p>
-          <code v-text="toDateString(new Date(user.account.user!.updatedAt))" />
-        </span>
-        <span class="sb-code-label">
-          <p>Created:</p>
-          <code v-text="toDateString(new Date(user.account.user!.createdAt))" />
-        </span>
-        <span class="sb-code-label">
-          <p>Last used backup code:</p>
-          <code
-            v-text="
-              user.account.user!.twoFactorBackupCodeUsedAt
-                ? toDateString(
-                    new Date(user.account.user!.twoFactorBackupCodeUsedAt),
-                  )
-                : 'Not yet...'
-            "
-          />
-        </span>
-        <span class="sb-code-label">
-          <p>Staff:</p>
-          <code v-text="user.account.user!.staff ? 'Yes' : 'No'" />
-        </span>
-      </ContentBox>
-    </div>
-    <Separator />
-    <h1>Quick Settings</h1>
-    <div class="content-box-container">
-      <ContentBox
-        title="Display Preferences"
-        :src="gearIcon"
-        theme-safe
-        @click="displayPrefsModal!.show()"
-      >
-        Change your display preferences.
-      </ContentBox>
-      <ContentBox
-        title="Update Domain"
-        :src="gearIcon"
-        theme-safe
-        @click="domainModal!.show()"
-      >
-        Update your domain selection.
-      </ContentBox>
-    </div>
-    <Separator />
-    <h1>Account Management</h1>
-    <div class="content-box-container">
-      <ContentBox
-        title="Update Username"
-        :src="gearIcon"
-        theme-safe
-        @click="usernameFormModal!.show()"
-      >
-        Update your username.
-      </ContentBox>
-      <ContentBox
-        title="Update Email"
-        :src="gearIcon"
-        theme-safe
-        @click="emailFormModal!.show()"
-      >
-        Update your email.
-      </ContentBox>
-      <ContentBox
-        v-if="!user.account!.user.verifiedAt"
-        title="Resend Verification Email"
-        :src="gearIcon"
-        theme-safe
-        @click="resendVerificationEmailModal!.show()"
-      >
-        Resend your verification email.
-      </ContentBox>
-      <ContentBox
-        title="Update Password"
-        :src="gearIcon"
-        theme-safe
-        @click="passwordFormModal!.show()"
-      >
-        Update your password.
-      </ContentBox>
-      <ContentBox
-        title="Manage Second Factors"
-        :src="gearIcon"
-        theme-safe
-        to="/dashboard/account/second-factors"
-      >
-        Manage your second factors.
-      </ContentBox>
-      <ContentBox
-        title="Manage Signed In Devices"
-        :src="gearIcon"
-        theme-safe
-        to="/dashboard/account/sessions"
-      >
-        Manage your signed in devices.
-      </ContentBox>
-      <ContentBox
-        title="Sign Out Everywhere"
-        :src="gearIcon"
-        theme-safe
-        @click="deleteSessionsModal!.show()"
-      >
-        Signing out everywhere can help keep your account safe.
-      </ContentBox>
-    </div>
-    <Separator />
-    <h1>Danger Zone</h1>
-    <div class="content-box-container">
-      <ContentBox
-        title="Delete All Files"
-        :src="gearIcon"
-        theme-safe
-        @click="deleteFilesModal!.show()"
-      >
-        Delete all files in your account.
-      </ContentBox>
-      <ContentBox
-        title="Delete Account"
-        :src="gearIcon"
-        theme-safe
-        @click="deleteAccountModal!.show()"
-      >
-        Delete your account.
-      </ContentBox>
-    </div>
-  </template>
-  <LoadingMessage spinner v-else />
   <Modal dismissible title="Display Preferences" ref="displayPrefsModal">
     <p>Change the look and feel of Cumulonimbus to your liking.</p>
     <br />
     <Switch v-model:checked="displayPref.hour12">
-      Use a 12 hour time format?
+      Use 12 hour time format?
+    </Switch>
+    <Switch v-model:checked="displayPref.prefersListViews">
+      Display flies in a list?
     </Switch>
     <br />
     <p>Number of items per page:</p>
@@ -384,26 +341,24 @@
 
 <script lang="ts" setup>
   // Vue Components
-  import BackButton from '@/components/BackButton.vue';
-  import ConfirmModal from '@/components/ConfirmModal.vue';
-  import ContentBox from '@/components/ContentBox.vue';
-  import DomainModal from '@/components/DomainModal.vue';
-  import FormModal from '@/components/FormModal.vue';
-  import LoadingMessage from '@/components/LoadingMessage.vue';
-  import Modal from '@/components/Modal.vue';
-  import Separator from '@/components/Separator.vue';
-  import Switch from '@/components/Switch.vue';
+  import BackButton from '&/BackButton.vue';
+  import Code from '&/Code.vue';
+  import ConfirmModal from '&/ConfirmModal.vue';
+  import DomainModal from '&/DomainModal.vue';
+  import FormModal from '&/FormModal.vue';
+  import RouterButton from '&/RouterButton.vue';
+  import Modal from '&/Modal.vue';
+  import SideDrawer from '&/SideDrawer.vue';
+  import Switch from '&/Switch.vue';
 
   // In-House Modules
-  import gearIcon from '@/assets/images/gear.svg';
-  import profileIcon from '@/assets/images/profile.svg';
-  import toDateString from '@/utils/toDateString.js';
-  import toLogin from '@/utils/toLogin.js';
+  import toDateString from '#/toDateString.js';
+  import toLogin from '#/toLogin.js';
 
   // Store Modules
-  import { displayPrefStore } from '@/stores/displayPref.js';
-  import { toastStore } from '@/stores/toast.js';
-  import { userStore } from '@/stores/user.js';
+  import { displayPrefStore } from '$/displayPref.js';
+  import { toastStore } from '$/toast.js';
+  import { userStore } from '$/user.js';
 
   // External Modules
   import { ref } from 'vue';
@@ -569,16 +524,82 @@
       input.value = '50';
     }
   }
+</script>
 
-  async function refreshUser() {
-    try {
-      const res = await user.refetch();
-      if (res) {
-        toast.show('Refreshed account details.');
-      } else toast.genericError();
-    } catch (error) {
-      console.error(error);
-      toast.clientError();
+<style scoped>
+  .side-drawer-container {
+    display: flex;
+    min-height: 60vh;
+  }
+
+  .side-drawer-companion-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    flex: 1;
+    min-height: 0;
+    padding: 1rem 4rem;
+    text-align: center;
+  }
+
+  .side-button-container {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    padding: 1rem;
+    gap: 1rem;
+    width: stretch;
+  }
+
+  .side-button-container > a,
+  .side-button-container > button,
+  .side-button-container > a :deep(button) {
+    width: stretch;
+  }
+
+  .account-info-container {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+    margin-bottom: 2rem;
+    border: 1px solid var(--look-page-text);
+    padding: 1rem;
+    border-radius: 0.5rem;
+    min-width: 60vw;
+    max-width: 80vw;
+    overflow: auto;
+  }
+
+  @media (max-width: 768px) {
+    .side-drawer-companion-content {
+      padding: 1rem 0;
     }
   }
-</script>
+
+  .account-info-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+    width: stretch;
+  }
+
+  .account-info-line span {
+    font-weight: bold;
+    font-size: 1.25rem;
+    color: var(--look-page-text);
+    margin-right: 0.5rem;
+  }
+
+  .account-info-line button {
+    color: var(--look-page-text);
+    text-decoration: underline;
+    margin-left: 0.5rem;
+    padding: 0;
+    margin: 0 0.5rem 0 0;
+    background: none;
+    border: none;
+  }
+</style>

@@ -1,877 +1,710 @@
 <template>
-  <header>
-    <RouterLink to="/">
-      <div class="logo">
-        <img
-          src="@/assets/images/Cumulonimbus.svg"
-          alt="Cumulonimbus Logo"
-          height="50"
-          width="50"
-        />
-        <p>Cumulonimbus</p>
-      </div>
-    </RouterLink>
-    <nav :class="{ active: hamburgerMenu }">
-      <div
-        @click="hamburgerMenu = !hamburgerMenu"
-        @keydown="navMenuKeydown"
-        tabindex="0"
-      >
-        <span class="bar"></span>
-        <span class="bar"></span>
-        <span class="bar"></span>
-      </div>
-      <ul @click.self="hamburgerMenu = false">
-        <li>
-          <ThemeManager :no-tab-index="hamburgerMenu" />
-        </li>
-        <li
-          v-for="(item, index) in menuItems"
-          @click="hamburgerMenu = false"
-          :key="index"
-        >
-          <RouterLink v-if="!item.external" :to="item.path" custom>
-            <template #default="{ navigate, href, isExactActive }">
-              <a
-                :class="isExactActive ? 'router-link-active' : ''"
-                :href="href"
-                @click="navigate"
-                :tabindex="hamburgerMenu ? '0' : '-1'"
-                v-text="item.name"
-              />
-            </template>
-          </RouterLink>
-          <a
-            v-else
-            :href="item.path"
-            rel="noopener"
-            target="_blank"
-            :tabindex="hamburgerMenu ? '0' : '-1'"
-          >
-            {{ item.name }}
-            <img
-              :src="newTabIcon"
-              alt="Icon indicating this link will open a new tab"
-              height="24"
-              width="24"
-            />
-          </a>
-        </li>
-      </ul>
-    </nav>
-  </header>
+  <div ref="sky" :class="{ 'sky': true, 'no-clouds': noClouds }">
+    <header class="bar">
+      <RouterLink class="brand" to="/">
+        <img aria-hidden="true" alt="" src="!/images/Cumulonimbus.svg" />
+        Cumulonimbus
+      </RouterLink>
 
-  <!-- The main element that contains the real deal content -->
-  <main class="content">
+      <nav aria-label="Navigation">
+        <div
+          class="theme-switch"
+          :title="`${themeTitleDescription}. Click to cycle through themes.`"
+          @click="doThemeToggle"
+          @keydown.enter="doThemeToggle"
+          tabindex="0"
+        >
+          <div class="theme-switch-container">
+            <span :id="displayPref.theme" />
+          </div>
+        </div>
+        <RouterLink to="/auth/switcher" v-if="!user.loggedIn">
+          Log In
+        </RouterLink>
+        <div
+          v-else
+          class="profile-button"
+          title="Your Profile"
+          @click="showProfile = !showProfile"
+          @keydown.enter="showProfile = !showProfile"
+          tabindex="0"
+        >
+          <span />
+        </div>
+      </nav>
+    </header>
+
+    <!-- v-if="visible" -->
+    <RouterView name="header" v-slot="{ Component, route }">
+      <Transition :css="false" @enter="onEnter" @leave="onLeave">
+        <div :key="route.path">
+          <component :is="Component" />
+        </div>
+      </Transition>
+    </RouterView>
+
+    <Transition name="bank">
+      <img
+        v-if="!noClouds"
+        class="bank"
+        aria-hidden="true"
+        src="!/images/bank.webp"
+        alt=""
+        decoding="async"
+      />
+    </Transition>
+    <Transition name="bank-fade">
+      <div v-if="!noClouds" class="bank-fade" aria-hidden="true"></div>
+    </Transition>
+  </div>
+
+  <div
+    v-if="showProfile"
+    class="profile-clickoff-target"
+    @click.prevent="showProfile = !showProfile"
+  />
+  <Transition name="profile-menu">
+    <div v-if="showProfile" class="profile">
+      <ul>
+        <li>Hello, {{ user.account?.user.username }}</li>
+        <RouterLink
+          @click="showProfile = !showProfile"
+          to="/dashboard/upload"
+          v-if="user.account?.user.verifiedAt !== null"
+        >
+          <li>Upload a file</li>
+        </RouterLink>
+        <RouterLink @click="showProfile = !showProfile" to="/dashboard">
+          <li>Your Dashboard</li>
+        </RouterLink>
+        <RouterLink
+          to="/staff"
+          v-if="user.account?.user.staff"
+          @click="showProfile = !showProfile"
+        >
+          <li>Staff Dashboard</li>
+        </RouterLink>
+        <RouterLink to="/auth/switcher" @click="showProfile = !showProfile">
+          <li>Switch Accounts</li>
+        </RouterLink>
+        <li @click="doLogout">Log Out</li>
+      </ul>
+    </div>
+  </Transition>
+
+  <!-- DO NOT DELETE THIS CODE OR THE COMMENTS I DON'T KNOW WHAT IT DOES BUT REMOVING IT BREAKS LITERALLY EVRYTHING -->
+  <main>
     <!-- The real deal content -->
     <RouterView />
     <!-- The end of the real deal content -->
   </main>
-  <!-- The end of the main element that contains the real deal content -->
+  <!-- DO NOT DELETE THE CODE OR THE COMMENTS ABOVE ME APPARENTLY THEY'RE STRUCTURALLY INTEGRAL TO THIS WHOLE THING -->
 
-  <Modal ref="ptbWarningModal" title="Warning">
-    <template #default>
-      This is the preview of frontend of Cumulonimbus, it may be unstable and
-      will be revised in the future.
-      <br />
-      <br />
-      If you are aware of the risks of using this preview, please click the
-      button below to continue. Otherwise, you can click the other button to be
-      taken to the stable version. If you don't know what this means, please go
-      to the stable version. You will not see this message again if you
-      continue.
-    </template>
+  <div class="footer">
+    <footer class="footer-content">
+      <span>Cumulonimbus, the funny cloud platform.</span>
+      <nav aria-label="Footer">
+        <RouterLink to="/about">About</RouterLink>
+        <a href="https://alekeagle.com/d">Discord</a>
+        <a
+          href="mailto:abuse@cumulonimbus.link?subject=Report%20Abuse&body=URL%2FLink%20to%20offending%20content%3A%20%5BReplace%20me%20with%20the%20link%20to%20the%20offending%20content%5D%0A%0AUse%20the%20space%20below%20to%20explain%20how%20the%20content%20above%20is%20potentially%20abusing%20the%20service%3A%0A%5BYour%20reasoning%20here%5D"
+          >Report abuse</a
+        >
+        <RouterLink to="/privacy">Privacy</RouterLink>
+        <RouterLink to="/tos">Terms</RouterLink>
+      </nav>
+    </footer>
+  </div>
 
-    <template #footer>
-      <button @click="acceptPtbWarning">Continue</button>
-      <button @click="gotoStable">Go to stable version</button>
-    </template>
-  </Modal>
-
+  <fieldset v-if="debugVisible" class="debug-settings">
+    <legend>Development Options</legend>
+    <p>Toggle window with "F3"</p>
+    <label v-for="option in debugSettings" :style="{ display: 'block' }">
+      <button
+        v-if="option.value == null"
+        @click="assignSettingDefault(option)"
+        v-text="option.description"
+      />
+      <template v-else>
+        {{ option.description }}
+        <select v-if="option.type == 'select'" v-model="option.value">
+          <option
+            v-for="value in option.states"
+            :value="value"
+            v-text="value"
+          />
+        </select>
+        <input
+          v-if="option.type == 'text'"
+          type="text"
+          v-model="option.value"
+        />
+      </template>
+      <span v-if="'toggle' in option && option.toggle != null">
+        (toggle with "{{ option.toggle }}")</span
+      >
+    </label>
+  </fieldset>
   <SecondFactorModal />
-
-  <Transition name="toast">
-    <div class="toast-box" v-text="toast.text" v-if="toast.visible" />
-  </Transition>
+  <ToastRenderer />
 </template>
 
-<script lang="ts" setup>
+<script setup lang="ts">
   // Vue Components
-  import ThemeManager from '@/components/ThemeManager.vue';
-  import Modal from '@/components/Modal.vue';
-  import SecondFactorModal from '@/components/SecondFactorModal.vue';
+  import SecondFactorModal from '&/SecondFactorModal.vue';
+  import ToastRenderer from '&/ToastRenderer.vue';
 
   // In-House Modules
-  import newTabIcon from '@/assets/images/newtab.svg';
+  import { debugSettings, debugRef } from '#/debug';
 
   // Store Modules
-  import { userStore } from '@/stores/user.js';
-  import { toastStore } from '@/stores/toast.js';
-  import { ptbStore } from '@/stores/ptb.js';
+  import { displayPrefStore, Theme } from '$/displayPref';
+  import { userStore } from '$/user.js';
+  import { toastStore, ToastType } from '$/toast.js';
 
   // External Modules
-  import { ref, onMounted, computed } from 'vue';
-  import {
-    useRouter,
-    useRoute,
-    RouteLocationNormalizedGeneric,
-  } from 'vue-router';
+  import { ref, onMounted, computed, useTemplateRef, watch } from 'vue';
+  import { useRoute, useRouter } from 'vue-router';
+  // import { visible } from '@/router';
 
-  const user = userStore(),
-    toast = toastStore(),
-    router = useRouter(),
-    route = useRoute(),
-    ptb = ptbStore(),
-    host = window.location.host,
-    menuItems = computed(() => {
-      const currentLoc = route.fullPath;
-      return [
-        ...(user.account
-          ? [
-              {
-                name: 'Dashboard',
-                path: {
-                  name: 'user-space-dashboard',
-                },
-                external: false,
-              },
-              {
-                name: 'Switch Accounts',
-                path: {
-                  name: 'account-switcher',
-                  query: {
-                    redirect: currentLoc,
-                  },
-                },
-                external: false,
-              },
-            ]
-          : [
-              {
-                name: 'Login',
-                path: {
-                  name: 'account-switcher',
-                  query: {
-                    redirect: '/dashboard',
-                  },
-                },
-                external: false,
-              },
-            ]),
-        {
-          name: 'About',
-          path: '/about',
-          external: false,
-        },
-        {
-          name: 'Terms of Service',
-          path: '/tos',
-          external: false,
-        },
-        {
-          name: 'Privacy Policy',
-          path: '/privacy',
-          external: false,
-        },
-        {
-          name: 'Status',
-          path: `https://status.${host}/`,
-          external: true,
-        },
-        {
-          name: 'Documentation',
-          path: `https://docs.${host}/`,
-          external: true,
-        },
-        {
-          name: 'GitHub',
-          path: 'https://github.com/AlekEagle/cumulonimbus-frontend',
-          external: true,
-        },
-      ].filter((a) => typeof a !== 'undefined') as Array<{
-        name: string;
-        path: string;
-        external: boolean;
-      }>;
-    }),
-    hamburgerMenu = ref(false),
-    ptbWarningModal = ref<InstanceType<typeof Modal>>();
+  const route = useRoute();
+  const router = useRouter();
+  const toast = toastStore();
+  const displayPref = displayPrefStore();
+  const user = userStore();
+  const noClouds = computed(() => (route.meta.noClouds ?? false) as boolean);
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const showProfile = ref(false);
 
-  async function rehydrateUser() {
-    await user.rehydrate();
+  //// Logout
 
-    // Now the user has been rehydrated, we will re-run the route guard to ensure the user is redirected appropriately if needed
-    await routeGuard(router.currentRoute.value, router.currentRoute.value);
-  }
-
-  rehydrateUser();
-
-  async function routeGuard(
-    to: RouteLocationNormalizedGeneric,
-    from: RouteLocationNormalizedGeneric,
-  ) {
-    // if the client has not been rehydrated yet, wait until it has been rehydrated before checking authentication
-    if (!user.hasRehydrated) return;
-    // is the route the user is trying to navigate to the soft 404 page?
-    if (to.name === '404') {
-      // don't do anything
-      return;
-    }
-
-    // is the route the user is trying to navigate to a route that requires authentication?
-    else if (to.meta.requiresAuth) {
-      // check if the user is logged in
-      if (user.loggedIn) {
-        // if so, check if the route the user is trying to navigate to is a route that requires staff privileges
-        if (to.meta.requiresStaff) {
-          // if so, check if the user is staff
-          if (user.account!.user.staff) {
-            // if so, continue to the route
-            return;
-          } else {
-            // if not, display the insufficient permissions error and redirect to the home page
-            toast.insufficientPermissions();
-            return {
-              path: '/',
-            };
-          }
-        } else {
-          // if not, continue to the route
-          return;
-        }
-      } else {
-        // if not, display a toast that says the user needs to login and redirect to the auth page with the redirect query param set to the current route
-        toast.login();
-        return {
-          name: 'account-switcher',
-          query: {
-            redirect: to.fullPath,
-          },
-        };
-      }
+  async function doLogout() {
+    if (await user.logout()) {
+      router.replace({
+        path: '/',
+      });
     } else {
-      // if not, continue to the route
+      toast.show(
+        "I couldn't log out for some reason. Try again later.",
+        ToastType.ERROR,
+      );
+    }
+    showProfile.value = false;
+  }
+
+  //// Theme Stuff
+
+  const theme = debugRef<'system' | 'light' | 'dark'>('system', {
+    type: 'select',
+    description: 'Theme',
+    states: ['system', 'light', 'dark'],
+    toggleStates: ['system', 'light', 'dark'],
+    toggle: '.',
+  });
+
+  watch(theme, (value) => {
+    displayPref.theme = value as Theme;
+  });
+
+  const themeTitleDescription = computed(() => {
+    switch (displayPref.theme) {
+      case 'system':
+        return 'System Default';
+      case 'light':
+        return 'Light Mode';
+      case 'dark':
+        return 'Dark Mode';
+    }
+  });
+
+  function doThemeToggle() {
+    switch (displayPref.theme) {
+      case 'system':
+        displayPref.theme = Theme.LIGHT;
+        break;
+      case 'light':
+        displayPref.theme = Theme.DARK;
+        break;
+      case 'dark':
+        displayPref.theme = Theme.SYSTEM;
+        break;
+    }
+  }
+
+  //// Animation
+
+  const sky = useTemplateRef('sky');
+
+  let data: any = {};
+
+  watch(
+    () => route.path,
+    () => {
+      if (!sky.value) return;
+      data.height = sky.value.getClientRects()[0].height;
+      data.padding = getComputedStyle(sky.value).paddingBottom;
+    },
+    { flush: 'pre' },
+  );
+
+  function onLeave(element: Element, done: () => void) {
+    data.element = element;
+    data.done = done;
+  }
+
+  function onEnter(element: Element, done: () => void) {
+    if (data.element == undefined) return done();
+
+    if (reducedMotion.matches) {
+      done();
+      data.done();
       return;
     }
-  }
 
-  // use the beforeEach hook on the router to check if the user is logged in when navigating to a route that requires authentication
-  router.beforeEach(routeGuard);
+    const placeholder = document.createComment('');
+    data.element.replaceWith(placeholder);
+    const targetHeight = sky.value!.getClientRects()[0].height;
+    const targetPadding = getComputedStyle(sky.value!).paddingBottom;
+    placeholder.replaceWith(data.element);
 
-  function acceptPtbWarning() {
-    ptb.shownWarning = true;
-    ptbWarningModal.value!.hide();
-  }
+    const outh = data.element.getClientRects()[0].height;
+    const inh = element.getBoundingClientRect().height;
 
-  function gotoStable() {
-    window.location.href = 'https://alekeagle.me';
-  }
+    data.element.animate(
+      [
+        {
+          offset: 0,
+          easing: 'ease-in-out',
 
-  onMounted(async () => {
-    if (ptb.isPtb && !ptb.shownWarning) ptbWarningModal.value!.show();
-  });
+          position: 'absolute',
+          width: '100%',
+          opacity: '1',
+        },
+        {
+          offset: 0.5,
 
-  // Register a message handler for the service worker
-  navigator.serviceWorker?.addEventListener('message', (event) => {
-    switch (event.data.type) {
-      case 'update-complete':
-        toast.updateComplete();
-        break;
-      case 'update-failed':
-        toast.updateFailed();
-        break;
-    }
-  });
+          position: 'absolute',
+          width: '100%',
+          opacity: '0',
+          transform: `translateY(${-outh / 8}px) scale(0.95)`,
+        },
+        {
+          offset: 1,
 
-  function navMenuKeydown(e: KeyboardEvent) {
-    if (e.key === 'Enter' || e.key === ' ') {
-      hamburgerMenu.value = !hamburgerMenu.value;
-    }
-  }
-
-  window.addEventListener('unhandledrejection', (event) => {
-    console.error(
-      'An unhandled promise rejection occurred:',
-      event.reason,
-      '\nFull event trace:',
+          position: 'absolute',
+          width: '100%',
+          opacity: '0',
+        },
+      ],
+      300,
     );
-    console.error(event);
 
-    toast.clientError();
+    element.animate(
+      [
+        {
+          offset: 0,
+
+          opacity: '0',
+        },
+        {
+          offset: 0.5,
+          easing: 'ease-in-out',
+
+          opacity: '0',
+          transform: `translateY(${-inh / 8}px) scale(0.95)`,
+        },
+        {
+          offset: 1,
+
+          opacity: '1',
+        },
+      ],
+      300,
+    );
+
+    sky.value!.animate(
+      [
+        {
+          easing: 'ease-in-out',
+
+          height: `${data.height}px`,
+          paddingBottom: data.padding,
+        },
+        {
+          height: `${targetHeight}px`,
+          paddingBottom: targetPadding,
+        },
+      ],
+      300,
+    );
+    // console.log("onEnter", arguments);
+    setTimeout(() => {
+      done();
+      data.done();
+    }, 290);
+  }
+
+  //// Development Options
+
+  const debugVisible = ref(route.query.debug === 'true');
+
+  function assignSettingDefault(setting: any) {
+    if ('default' in setting) setting.value = setting.default;
+    else
+      switch (setting.type) {
+        case 'checkbox':
+          setting.value = false;
+          break;
+        case 'select':
+          setting.value = setting.states[0];
+          break;
+        case 'text':
+          setting.value = '';
+          break;
+      }
+  }
+
+  onMounted(() => {
+    if (import.meta.env.DEV) {
+      document.addEventListener('keydown', (event) => {
+        if (event.repeat || event.isComposing) return;
+        if (event.key == 'F3') debugVisible.value = !debugVisible.value;
+
+        // man vue's types sure are correct
+        debugSettings.value.forEach((setting: any) => {
+          if (setting.toggle != event.key) return;
+
+          switch (setting.type) {
+            case 'checkbox':
+              setting.value = !setting.value;
+              break;
+            case 'select':
+              const states = setting.toggleStates ?? setting.states;
+              const index =
+                states.findIndex((value: number) => value == setting.value) ??
+                -1;
+              setting.value = states?.[index + 1] ?? states[0];
+              break;
+          }
+        });
+      });
+    }
   });
 </script>
 
-<style>
-  html {
-    --background: #fff;
-    --foreground: #000;
-    --link-color: #0059ff;
-    --logo-color-top: #7084e6;
-    --logo-color-bottom: #00faff;
-    --logo-shadow: #818181;
-    --ui-code-background: #ddd;
-    --ui-background: #f3f3f3;
-    --ui-foreground: #000;
-    --ui-border: #aaaaaa;
-    --ui-background-hover: #c0c0c0;
-    --ui-foreground-hover: #000;
-    --ui-border-hover: #8c8c8c;
-    --ui-background-disabled: #b8b8b8;
-    --ui-foreground-disabled: #000;
-    --ui-border-disabled: #9e9e9e;
-    --ui-fs-overlay-background: #ffffff80;
-    --font-heading: 'Montserrat', Verdana, sans-serif;
-    --font-body: 'Ubuntu', 'Trebuchet MS', sans-serif;
-    --font-code: 'Source Code Pro', 'Courier New', monospace;
+<style scoped>
+  /* hero */
+
+  .sky {
+    background: linear-gradient(
+      180deg,
+      var(--look-sky-top) 0%,
+      var(--look-sky-middle) 60%,
+      var(--look-sky-bottom) 100%
+    );
+    color: var(--look-sky-text);
+    position: relative;
+    overflow: clip;
+    padding-bottom: calc(var(--cloud-cover) + 0.75rem);
   }
 
-  html.dark-theme {
-    --background: #212121;
-    --foreground: #fff;
-    --link-color: #00ccff;
-    --logo-shadow: #000;
-    --ui-code-background: #161616;
-    --ui-background: #272727;
-    --ui-foreground: #fff;
-    --ui-border: #424242;
-    --ui-background-hover: #3c3c3c;
-    --ui-foreground-hover: #fff;
-    --ui-border-hover: #616161;
-    --ui-background-disabled: #161616;
-    --ui-foreground-disabled: #949494;
-    --ui-border-disabled: #353535;
-    --ui-fs-overlay-background: #00000080;
-  }
-
-  body {
-    margin: 0;
-    transition:
-      background-color 0.25s,
-      color 0.25s;
-    overflow-y: scroll;
-    overflow-x: hidden;
-    background-color: var(--background);
-    color: var(--foreground);
-  }
-
-  main.content {
-    padding-bottom: 15px;
-  }
-
-  html {
-    scroll-behavior: smooth;
-  }
-
-  h1 {
-    font-size: 1.65em;
-    font-weight: 700;
-  }
-
-  h2,
-  h3 {
-    font-size: 1.35em;
-    font-weight: 600;
-    line-height: 1.5;
-  }
-
-  .content > h1,
-  .content > h1 + h2 {
-    margin-left: 30px;
-    margin-right: 30px;
-  }
-
-  h1,
-  h2,
-  h3,
-  h4 {
-    font-family: var(--font-heading);
-
-    transition: background-color 0.25s;
-  }
-
-  header {
-    display: flex;
-    justify-content: space-between;
-    padding: 10px 10px 0;
-    align-items: center;
-    top: 0;
-    position: sticky;
-    position: -webkit-sticky;
-    background: var(--background);
-    transition:
-      background-color 0.25s,
-      box-shadow 0.25s;
-    z-index: 10;
-    box-shadow: 0px 10px 10px var(--background);
-  }
-
-  .nav-links {
-    margin-right: 15px;
-    float: right;
-  }
-
-  header nav > div {
-    display: none;
+  .sky.no-clouds {
+    padding-bottom: 0px;
   }
 
   .bar {
-    display: block;
-    width: 25px;
-    height: 3px;
-    margin: 5px auto;
-    transition:
-      transform 0.4s,
-      opacity 0.4s,
-      background-color 0.25s;
-    background-color: var(--foreground);
-    border-radius: 2px;
-  }
-
-  a {
-    text-decoration: none;
-    color: var(--link-color);
-    transition:
-      background-color 0.25s,
-      color 0.25s;
-  }
-
-  .dark-mode-widget {
-    margin-left: auto;
-  }
-
-  .content h2 {
-    margin-left: 5px;
-    margin-right: 5px;
-  }
-
-  code {
-    display: inline-block;
-    font-family: var(--font-code);
-    padding: 0 10px;
-    background-color: var(--ui-code-background);
-    border-radius: 4px;
-    transition: background-color 0.25s;
-    white-space: pre-wrap;
-  }
-
-  h5,
-  h6,
-  p,
-  li,
-  img {
-    font-size: 18px;
-    font-weight: 400;
-    color: var(--foreground);
-    font-family: var(--font-body);
-    transition:
-      background-color 0.25s,
-      color 0.25s;
-  }
-
-  header a div.logo {
-    display: flex;
-    align-items: center;
-    user-select: none;
-  }
-
-  header a div.logo p {
-    height: fit-content;
-    margin: 0 0 0 10px;
-    padding: 0;
-    font-family: var(--font-heading);
-    font-weight: 700;
-    font-size: 28px;
-    color: var(--foreground);
-  }
-
-  header a div.logo img {
-    height: 50px;
-    border-radius: 50%;
-    box-shadow: 4px 4px 4px var(--logo-shadow);
-    transition: box-shadow 0.25s;
-  }
-
-  .content {
-    text-align: center;
-  }
-
-  header nav ul {
-    --padding: 60px;
-    --background: rgba(255, 255, 255, 0.4);
-    transform: translate3d(0, 0, 0);
-    display: flex;
-    align-items: center;
-    padding: var(--padding) 0;
-    position: fixed;
-    justify-content: flex-start;
-    top: 110vh;
-    left: 0;
-    flex-direction: column;
-    margin: 0;
-    width: 100vw;
-    height: calc(100vh - (var(--padding) * 2));
-    text-align: center;
-    transition:
-      top 0.4s,
-      background-color 0.25s;
-    background-color: var(--background);
-    backdrop-filter: blur(5px);
-    -webkit-backdrop-filter: blur(5px);
-    z-index: 10;
-    overflow: hidden auto;
-    overscroll-behavior: contain;
-    scrollbar-width: none;
-  }
-
-  html.dark-theme header nav ul {
-    --background: rgba(33, 33, 33, 0.4);
-  }
-
-  header nav ul::-webkit-scrollbar {
-    display: none;
-  }
-
-  header nav.active ul {
-    top: -0;
-  }
-
-  header nav > div {
-    display: block;
-    cursor: pointer;
     position: relative;
-    z-index: 11;
-    top: 3px;
+    z-index: 2;
   }
 
-  header nav.active .bar:nth-child(2) {
-    opacity: 0;
-  }
-
-  header nav.active .bar:nth-child(1) {
-    transform: translateY(8px) rotate(45deg);
-  }
-
-  header nav.active .bar:nth-child(3) {
-    transform: translateY(-8px) rotate(-45deg);
-  }
-
-  header nav ul li {
-    user-select: none;
-    list-style: none;
-    padding: 2px 0;
-  }
-
-  header nav ul li a {
-    height: fit-content;
-    font-family: var(--font-heading);
-    margin: 0 5px;
-    font-weight: 600;
-    color: var(--foreground);
-    border-bottom: transparent solid 4px;
-    transition:
-      border 0.25s,
-      color 0.25s;
-    font-size: 33px;
-  }
-
-  header nav ul li a.router-link-active {
-    border-bottom: var(--foreground) solid 4px;
-  }
-
-  header nav ul li a:hover:not(.router-link-active) {
-    border-bottom: var(--link-color) solid 4px;
-  }
-
-  header nav ul li a img {
-    width: 24px;
-    transition: filter 0.25s;
-  }
-
-  html.dark-theme nav ul li a img {
-    filter: invert(100%);
-  }
-
-  ::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
-  }
-
-  ::-webkit-scrollbar-track {
-    background-color: transparent;
-  }
-
-  ::-webkit-scrollbar-thumb {
-    background-color: var(--foreground);
-    border-radius: 10px;
-  }
-
-  ::-webkit-scrollbar-corner {
-    background-color: transparent;
-  }
-
-  button {
-    padding: 10px;
-    border-radius: 10px;
-    margin: 5px 0;
-    font-size: 18px;
-    font-family: var(--font-heading);
-    font-weight: 600;
-    cursor: pointer;
-    border: 1px solid var(--ui-border);
-    background-color: var(--ui-background);
-    color: var(--ui-foreground);
-    transition:
-      border 0.25s,
-      background-color 0.25s,
-      color 0.25s;
-    user-select: none;
-  }
-
-  button:hover:not(:disabled),
-  button:focus:not(:disabled) {
-    border: 1px solid var(--ui-border-hover);
-    background-color: var(--ui-background-hover);
-    color: var(--ui-foreground-hover);
-  }
-
-  button:disabled {
-    cursor: not-allowed;
-    border: 1px solid var(--ui-border-disabled);
-    background-color: var(--ui-background-disabled);
-    color: var(--ui-foreground-disabled);
-  }
-
-  button:focus {
-    outline: none;
-  }
-
-  .quick-action-buttons-container {
-    display: flex;
-    padding: 0 5px;
-    justify-content: space-evenly;
-    flex-direction: row;
-    flex-wrap: wrap;
-    margin: 0 auto 15px;
-    width: 40%;
-  }
-
-  .quick-action-buttons-container > a {
-    pointer-events: none;
-  }
-
-  .quick-action-buttons-container > button,
-  .quick-action-buttons-container > a > button {
-    margin-left: 5px;
-    margin-right: 5px;
-    pointer-events: all;
-  }
-
-  @media screen and (max-width: 781px) {
-    .quick-action-buttons-container {
-      width: 90%;
-    }
-  }
-
-  input {
-    padding: 10px;
-    border-radius: 10px;
-    font-family: var(--font-heading);
-    font-weight: 600;
-    margin: 5px 0;
-    transition:
-      border 0.25s,
-      background-color 0.25s,
-      color 0.25s;
-    outline: none;
-  }
-
-  input::-webkit-outer-spin-button,
-  input::-webkit-inner-spin-button {
-    appearance: none;
-    -webkit-appearance: none;
-    margin: 0;
-  }
-
-  input[type='number'] {
-    appearance: none;
-    -moz-appearance: textfield;
-  }
-
-  input[type='color'] {
-    box-sizing: content-box;
-    block-size: 24px;
-  }
-
-  textarea {
-    font-family: var(--font-heading);
-    font-weight: 600;
-    border-radius: 10px;
-    padding: 10px;
-    margin: 5px 0;
-    outline: none;
-    resize: none;
-    box-sizing: border-box;
-    width: 100%;
-  }
-
-  input,
-  textarea,
-  select {
-    border: 1px solid var(--ui-border);
-    background-color: var(--ui-background);
-    color: var(--ui-foreground);
-    font-size: 18px;
-    transition:
-      border 0.25s,
-      background-color 0.25s,
-      color 0.25s;
-  }
-
-  input:disabled,
-  textarea:disabled,
-  select:disabled {
-    cursor: not-allowed;
-    border: 1px solid var(--ui-border-disabled);
-    background-color: var(--ui-background-disabled);
-    color: var(--ui-foreground-disabled);
-  }
-
-  input:hover:not(:disabled),
-  input:focus:not(:disabled),
-  textarea:hover:not(:disabled),
-  textarea:focus:not(:disabled),
-  select:hover:not(:disabled),
-  select:focus:not(:disabled) {
-    border: 1px solid var(--ui-border-hover);
-    background-color: var(--ui-background-hover);
-    color: var(--ui-foreground-hover);
-    outline: none;
-  }
-
-  form input[type='submit'] {
-    display: none;
-  }
-
-  select {
-    -webkit-appearance: none;
-    -moz-appearance: none;
-    appearance: none;
-    font-family:
-      'Montserrat', 'Franklin Gothic Medium', 'Arial Narrow', 'Arial',
-      'sans-serif';
-    border-radius: 10px;
-    font-weight: 600;
-    outline: none;
-    padding: 10px;
-    transition:
-      border 0.25s,
-      background-color 0.25s,
-      color 0.25s;
-  }
-
-  option {
-    font-weight: 600;
-    border: 1px solid var(--ui-border);
-    background-color: var(--ui-background);
-    color: var(--ui-foreground);
-  }
-
-  .toast-box {
-    position: fixed;
-    right: 35px;
-    bottom: 35px;
-    padding: 10px 15px;
-    border-radius: 10px;
-    box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
-    background-color: var(--ui-background);
-    color: var(--ui-foreground);
-    border: 1px solid var(--ui-border);
-    font-size: 18px;
-    font-family: var(--font-body);
-    transition:
-      background-color 0.25s,
-      color 0.25s,
-      border 0.25s;
-    overflow-y: hidden;
-    margin-left: 35px;
-    max-width: 80vw;
-    overflow-wrap: break-word;
-    z-index: 100;
-  }
-
-  .toast-enter-active,
-  .toast-leave-active {
-    transition:
-      bottom 0.5s,
-      opacity 0.5s;
-  }
-
-  .toast-enter-from,
-  .toast-leave-to {
-    bottom: -50px;
-    opacity: 0;
-  }
-
-  .toast-enter-to,
-  .toast-leave-from {
-    bottom: 35px;
-  }
-
-  .content-box-container {
-    display: grid;
-    height: fit-content;
-    grid: auto / repeat(auto-fit, minmax(300px, 1fr));
-    grid-gap: 10px;
-    width: fit-content;
-    max-width: calc(100% - 20px);
-    margin: 0 auto;
-  }
-
-  .content-box-container.grow {
-    width: calc(100% - 20px);
-  }
-
-  .sb-code-label {
+  .bar {
     display: flex;
     justify-content: space-between;
-    gap: 10px;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem clamp(1.125rem, 4vw, 3.5rem);
   }
 
-  .sb-code-label p {
-    display: inline-block;
-  }
-
-  .content-box-container + .content-box-container {
-    margin-top: 15px;
-  }
-
-  .no-content-container {
-    padding: 30px 0;
-  }
-
-  .hero-points {
+  .brand {
     display: flex;
-    justify-content: space-evenly;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    font-weight: 800;
+    font-size: 1.35rem;
+    text-shadow: 0 0 2px rgba(0, 0, 0, 1);
+  }
+
+  .brand img {
+    width: 2.625rem;
+    height: 2.625rem;
+    border-radius: 9rem;
+  }
+
+  .bar nav {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    font-weight: 600;
+    text-shadow: 0 0 2px rgba(0, 0, 0, 1);
+    white-space: nowrap;
+  }
+
+  .bar nav .theme-switch {
+    cursor: pointer;
+    display: inline-block;
+    width: 24px;
+    height: 24px;
+    align-items: center;
+  }
+
+  .bar nav .theme-switch .theme-switch-container {
+    filter: drop-shadow(0 0 2px rgba(0, 0, 0, 1));
+    line-height: 0;
+  }
+
+  .bar nav .theme-switch .theme-switch-container span {
+    display: inline-block;
+    width: 24px;
+    height: 24px;
+    background-color: var(--look-sky-text);
+    transition: background-color var(--theme-switch-time) ease;
+  }
+
+  .bar nav .theme-switch .theme-switch-container span#system {
+    mask: url('!/images/computer.svg') center / contain no-repeat;
+  }
+
+  .bar nav .theme-switch .theme-switch-container span#light {
+    mask: url('!/images/sun.svg') center / contain no-repeat;
+  }
+
+  .bar nav .theme-switch .theme-switch-container span#dark {
+    mask: url('!/images/moon.svg') center / contain no-repeat;
+  }
+
+  .bar nav a {
+    text-decoration: none;
+  }
+
+  .bar nav a:hover,
+  .bar nav a.router-link-exact-active {
+    text-decoration: underline;
+  }
+
+  .bar nav div.profile-button {
+    display: flex;
+    width: 36px;
+    height: 36px;
+
+    border: 2px solid var(--look-sky-text);
+    border-radius: 36px;
+    cursor: pointer;
+
+    overflow: hidden;
+
+    align-items: end;
+    justify-content: center;
+
+    filter: drop-shadow(0 0 2px rgba(0, 0, 0, 1));
+  }
+
+  .bar nav div.profile-button span {
+    display: inline-block;
+    width: 28px;
+    height: 28px;
+    background-color: var(--look-sky-text);
+    mask: url('!/images/profile.svg') center / contain no-repeat;
+    transition: background-color var(--theme-switch-time) ease;
+  }
+
+  div.profile {
+    position: absolute;
+    top: 60px;
+    right: clamp(1.125rem, 4vw, 3.5rem);
+    background: var(--look-footer);
+    border: 1px solid var(--look-sky-text);
+    border-radius: 10px;
+    color: var(--look-sky-text);
+    z-index: 3;
+    transform-origin: top right;
+    overflow: hidden;
+  }
+
+  .profile-menu-enter-active {
+    transition:
+      transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+      opacity 180ms ease-out;
+  }
+
+  .profile-menu-leave-active {
+    transition:
+      transform 160ms cubic-bezier(0.4, 0, 1, 1),
+      opacity 160ms ease-in;
+  }
+
+  .profile-menu-enter-from,
+  .profile-menu-leave-to {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .profile-menu-enter-active,
+    .profile-menu-leave-active {
+      transition: opacity 160ms ease;
+    }
+
+    .profile-menu-enter-from,
+    .profile-menu-leave-to {
+      transform: none;
+    }
+  }
+
+  div.profile ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  div.profile ul a {
+    text-decoration: none;
+  }
+
+  div.profile ul li,
+  div.profile ul a li {
+    padding: 0.5em 1em;
+    transition: background 0.25s;
+    user-select: none;
+    border-top: 0.5px solid var(--look-sky-text);
+    border-bottom: 0.5px solid var(--look-sky-text);
+  }
+
+  div.profile ul > li:first-child {
+    border-top: none;
+  }
+
+  div.profile ul > li:last-child {
+    border-bottom: none;
+  }
+
+  div.profile ul li:hover:not(:first-child),
+  div.profile ul a:hover:not(:first-child) li {
+    background: rgba(255, 255, 255, 0.15);
+  }
+
+  div.profile ul > li:last-child {
+    color: var(--look-dangerous-text);
+    cursor: pointer;
+  }
+
+  div.profile-clickoff-target {
+    position: absolute;
+    top: 0px;
+    left: 0px;
+    width: 100vw;
+    height: 100vh;
+    z-index: 2;
+  }
+
+  .bank {
+    position: absolute;
+    left: calc((100% - var(--bank-width)) / 2);
+    bottom: calc(var(--cloud-cover) - var(--bank) * var(--bank-shift-up) - 1px);
+    z-index: 1;
+    width: var(--bank-width);
+    height: auto;
+    object-fit: cover;
+    object-position: center top;
+    filter: brightness(var(--bank-tone));
+    mix-blend-mode: screen;
+    pointer-events: none;
+
+    transition: filter var(--theme-switch-time) ease;
+  }
+
+  .bank-enter-active,
+  .bank-leave-active {
+    transition: transform 0.3s ease-in-out;
+  }
+
+  .bank-enter-from,
+  .bank-leave-to {
+    transform: translateY(400px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bank-enter-active,
+    .bank-leave-active {
+      transition: none;
+    }
+  }
+
+  .bank-fade {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    z-index: 1;
+    height: calc(var(--cloud-cover) * 0.35);
+    background: linear-gradient(transparent, var(--look-page));
+
+    transition: --look-page var(--theme-switch-time);
+  }
+
+  .bank-fade-enter-active {
+    transition: height 0.1s ease-in 0.2s;
+  }
+
+  .bank-fade-leave-active {
+    transition: height 0.1s ease-out;
+  }
+
+  .bank-fade-enter-from,
+  .bank-fade-leave-to {
+    height: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bank-fade-enter-active,
+    .bank-fade-leave-active {
+      transition: none;
+    }
+  }
+
+  .footer {
+    background: var(--look-footer);
+    color: var(--look-footer-text);
+    flex-grow: 1;
+
+    transition:
+      background var(--theme-switch-time),
+      color var(--theme-switch-time);
+  }
+
+  .footer-content {
+    display: flex;
     flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 16px;
+    max-width: 77.5rem;
+    margin: 0 auto;
+    padding: 28px clamp(18px, 4vw, 56px);
+    font-size: 0.98rem;
   }
 
-  .hero-points div {
-    width: 45vw;
+  .footer-content nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.375rem;
   }
 
-  @media screen and (min-width: 769px) {
-    .hero-points div:nth-child(even) {
-      text-align: left;
-    }
-
-    .hero-points div:nth-child(odd):not(:last-child) {
-      text-align: right;
-    }
-  }
-
-  @media only screen and (max-width: 768px) {
-    .hero-points div {
-      width: 70vw;
-    }
+  .debug-settings {
+    position: fixed;
+    left: 1rem;
+    bottom: 1rem;
+    z-index: 1000;
+    background: Canvas;
+    color: CanvasText;
   }
 </style>

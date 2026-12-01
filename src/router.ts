@@ -1,65 +1,108 @@
 import { createRouter, createWebHistory } from 'vue-router';
 
-import Home from '@/views/Home.vue';
+import MarketingHero from '@/headers/Marketing.vue';
+import MarketingContent from '@/views/Marketing.vue';
 
 export const router = createRouter({
   history: createWebHistory(),
   routes: [
-    // Home page route
+    // Marketing page route
     {
       path: '/',
-      name: 'home',
-      component: Home,
+      name: 'marketing',
+      components: {
+        header: MarketingHero,
+        default: MarketingContent,
+      },
+      meta: {},
     },
     // Terms of Service page route
     {
       path: '/tos',
       name: 'tos',
-      component: () => import('@/views/TOS.vue'),
+      components: {
+        header: () => import('@/headers/Terms.vue'),
+        default: () => import('@/views/TOS.vue'),
+      },
+      meta: {
+        documentName: 'Terms of Service',
+        updated: 'November 23nd, 2026',
+      },
     },
     // Privacy Policy page route
     {
       path: '/privacy',
       name: 'privacy',
-      component: () => import('@/views/Privacy.vue'),
+      components: {
+        header: () => import('@/headers/Terms.vue'),
+        default: () => import('@/views/Privacy.vue'),
+      },
+      meta: {
+        documentName: 'Privacy Policy',
+        updated: 'November 23nd, 2026',
+      },
     },
     // About page route
     {
       path: '/about',
       name: 'about',
-      component: () => import('@/views/About.vue'),
+      components: {
+        default: () => import('@/views/About.vue'),
+      },
+      meta: {
+        noClouds: true,
+      },
     },
     // Auth page route
     {
       path: '/auth',
       name: 'auth',
-      component: () => import('@/views/Auth.vue'),
+      components: {
+        header: () => import('@/views/Auth.vue'),
+      },
+      meta: {
+        noClouds: false,
+      },
     },
     // Account Switcher page route
     {
       path: '/auth/switcher',
       name: 'account-switcher',
-      component: () => import('@/views/AccountSwitcher.vue'),
+      components: {
+        header: () => import('@/views/AccountSwitcher.vue'),
+      },
+      meta: {},
     },
     // Email Verification page route
     {
       path: '/verify',
       name: 'verify',
-      component: () => import('@/views/user-space/Verify.vue'),
+      components: {
+        header: () => import('@/views/user-space/Verify.vue'),
+      },
+      meta: {
+        requiresAuth: true,
+      },
     },
     // User space routes
     {
       path: '/dashboard',
       name: 'user-space-dashboard',
-      component: () => import('@/views/user-space/Dashboard.vue'),
+      components: {
+        header: () => import('@/headers/UserDashboard.vue'),
+        default: () => import('@/views/user-space/Dashboard.vue'),
+      },
       meta: {
         requiresAuth: true,
+        noClouds: false,
       },
     },
     {
       path: '/dashboard/files',
       name: 'user-space-files',
-      component: () => import('@/views/user-space/Files.vue'),
+      components: {
+        default: () => import('@/views/user-space/Files.vue'),
+      },
       meta: {
         requiresAuth: true,
       },
@@ -67,7 +110,9 @@ export const router = createRouter({
     {
       path: '/dashboard/file',
       name: 'user-space-file',
-      component: () => import('@/views/user-space/File.vue'),
+      components: {
+        default: () => import('@/views/user-space/File.vue'),
+      },
       meta: {
         requiresAuth: true,
       },
@@ -75,7 +120,9 @@ export const router = createRouter({
     {
       path: '/dashboard/upload',
       name: 'user-space-upload',
-      component: () => import('@/views/user-space/Upload.vue'),
+      components: {
+        header: () => import('@/views/user-space/Upload.vue'),
+      },
       meta: {
         requiresAuth: true,
       },
@@ -83,7 +130,9 @@ export const router = createRouter({
     {
       path: '/dashboard/account',
       name: 'user-space-account',
-      component: () => import('@/views/user-space/Account.vue'),
+      components: {
+        default: () => import('@/views/user-space/Account.vue'),
+      },
       meta: {
         requiresAuth: true,
       },
@@ -91,7 +140,9 @@ export const router = createRouter({
     {
       path: '/dashboard/account/sessions',
       name: 'user-space-account-sessions',
-      component: () => import('@/views/user-space/AccountSessions.vue'),
+      components: {
+        default: () => import('@/views/user-space/AccountSessions.vue'),
+      },
       meta: {
         requiresAuth: true,
       },
@@ -99,7 +150,9 @@ export const router = createRouter({
     {
       path: '/dashboard/account/second-factors',
       name: 'user-space-account-second-factors',
-      component: () => import('@/views/user-space/AccountSecondFactors.vue'),
+      components: {
+        default: () => import('@/views/user-space/AccountSecondFactors.vue'),
+      },
       meta: {
         requiresAuth: true,
       },
@@ -107,7 +160,9 @@ export const router = createRouter({
     {
       path: '/dashboard/setup-guides',
       name: 'user-space-setup-guides',
-      component: () => import('@/views/user-space/SetupGuides.vue'),
+      components: {
+        default: () => import('@/views/user-space/SetupGuides.vue'),
+      },
       meta: {
         requiresAuth: true,
       },
@@ -115,25 +170,34 @@ export const router = createRouter({
     {
       path: '/dashboard/setup-guide',
       name: 'user-space-setup-guide',
-      component: () => import('@/views/user-space/SetupGuide.vue'),
+      components: {
+        header: () => import('@/headers/UserSetupGuide.vue'),
+        default: () => import('@/views/user-space/SetupGuide.vue'),
+      },
       meta: {
         requiresAuth: true,
+        noClouds: false,
       },
     },
     // Staff space routes
     {
       path: '/staff',
       name: 'staff-space-dashboard',
-      component: () => import('@/views/staff-space/Dashboard.vue'),
+      components: {
+        default: () => import('@/views/staff-space/Dashboard.vue'),
+      },
       meta: {
         requiresAuth: true,
         requiresStaff: true,
+        noClouds: true,
       },
     },
     {
       path: '/staff/users',
       name: 'staff-space-users',
-      component: () => import('@/views/staff-space/Users.vue'),
+      components: {
+        default: () => import('@/views/staff-space/Users.vue'),
+      },
       meta: {
         requiresAuth: true,
         requiresStaff: true,
@@ -142,7 +206,9 @@ export const router = createRouter({
     {
       path: '/staff/user',
       name: 'staff-space-user',
-      component: () => import('@/views/staff-space/User.vue'),
+      components: {
+        default: () => import('@/views/staff-space/User.vue'),
+      },
       meta: {
         requiresAuth: true,
         requiresStaff: true,
@@ -151,7 +217,9 @@ export const router = createRouter({
     {
       path: '/staff/user/sessions',
       name: 'staff-space-user-sessions',
-      component: () => import('@/views/staff-space/UserSessions.vue'),
+      components: {
+        default: () => import('@/views/staff-space/UserSessions.vue'),
+      },
       meta: {
         requiresAuth: true,
         requiresStaff: true,
@@ -160,7 +228,9 @@ export const router = createRouter({
     {
       path: '/staff/user/second-factors',
       name: 'staff-space-user-second-factors',
-      component: () => import('@/views/staff-space/UserSecondFactors.vue'),
+      components: {
+        default: () => import('@/views/staff-space/UserSecondFactors.vue'),
+      },
       meta: {
         requiresAuth: true,
         requiresStaff: true,
@@ -169,7 +239,9 @@ export const router = createRouter({
     {
       path: '/staff/files',
       name: 'staff-space-files',
-      component: () => import('@/views/staff-space/Files.vue'),
+      components: {
+        default: () => import('@/views/staff-space/Files.vue'),
+      },
       meta: {
         requiresAuth: true,
         requiresStaff: true,
@@ -178,7 +250,9 @@ export const router = createRouter({
     {
       path: '/staff/file',
       name: 'staff-space-file',
-      component: () => import('@/views/staff-space/File.vue'),
+      components: {
+        default: () => import('@/views/staff-space/File.vue'),
+      },
       meta: {
         requiresAuth: true,
         requiresStaff: true,
@@ -187,7 +261,9 @@ export const router = createRouter({
     {
       path: '/staff/domains',
       name: 'staff-space-domains',
-      component: () => import('@/views/staff-space/Domains.vue'),
+      components: {
+        default: () => import('@/views/staff-space/Domains.vue'),
+      },
       meta: {
         requiresAuth: true,
         requiresStaff: true,
@@ -196,7 +272,9 @@ export const router = createRouter({
     {
       path: '/staff/setup-guides',
       name: 'staff-space-setup-guides',
-      component: () => import('@/views/staff-space/SetupGuides.vue'),
+      components: {
+        default: () => import('@/views/staff-space/SetupGuides.vue'),
+      },
       meta: {
         requiresAuth: true,
         requiresStaff: true,
@@ -205,7 +283,9 @@ export const router = createRouter({
     {
       path: '/staff/setup-guide',
       name: 'staff-space-setup-guide',
-      component: () => import('@/views/staff-space/SetupGuide.vue'),
+      components: {
+        default: () => import('@/views/staff-space/SetupGuide.vue'),
+      },
       meta: {
         requiresAuth: true,
         requiresStaff: true,
@@ -214,7 +294,9 @@ export const router = createRouter({
     {
       path: '/staff/kill-switches',
       name: 'staff-space-kill-switches',
-      component: () => import('@/views/staff-space/KillSwitches.vue'),
+      components: {
+        default: () => import('@/views/staff-space/KillSwitches.vue'),
+      },
       meta: {
         requiresAuth: true,
         requiresStaff: true,
@@ -223,7 +305,9 @@ export const router = createRouter({
     {
       path: '/staff/utilities',
       name: 'staff-space-utilities',
-      component: () => import('@/views/staff-space/Utilities.vue'),
+      components: {
+        default: () => import('@/views/staff-space/Utilities.vue'),
+      },
       meta: {
         requiresAuth: true,
         requiresStaff: true,
@@ -231,20 +315,72 @@ export const router = createRouter({
     },
     // Testing routes
     {
-      path: '/testing/hush/dont/touch',
-      name: 'testing',
-      component: () => import('@/views/test/Testing.vue'),
+      path: '/ui-sandbox',
+      name: 'ui-sandbox',
+      components: {
+        header: () => import('@/headers/Testing.vue'),
+        default: () => import('@/views/test/Testing.vue'),
+      },
+      meta: {},
     },
     {
-      path: '/testing/hush/dont/touch/sink',
+      path: '/ui-sandbox/sink',
       name: 'testing-link-sink',
-      component: () => import('@/views/test/TestingLinkSink.vue'),
+      components: {
+        header: () => import('@/headers/SuperQuickHeader.vue'),
+      },
+      meta: {
+        header: {
+          title: 'Testing Zone Link Sink',
+          subtitle: 'WARNING: Contents may be epicsauce!',
+        },
+      },
     },
     // soft 404
     {
       path: '/:pathMatch(.*)*',
       name: '404',
-      component: () => import('@/views/404.vue'),
+      components: {
+        header: () => import('@/headers/404.vue'),
+        default: () => import('@/views/404.vue'),
+      },
+      meta: {},
     },
   ],
 });
+
+// let finishViewTransition: (() => void) | undefined;
+//
+// import {ref} from 'vue';
+// export const visible = ref(false);
+//
+// router.beforeResolve((to, from) => {
+//   if (!document.startViewTransition || to.fullPath === from.fullPath) return;
+//
+//   return new Promise<void>((resolve) => {
+//     visible.value = false;
+//     setTimeout(() => {
+//
+//     document.startViewTransition(
+//       () =>
+//         new Promise<void>((done) => {
+//           function doThing() {
+//             visible.value = true;
+//             done();
+//             setTimeout(() => {
+//             }, 200);
+//           }
+//
+//           finishViewTransition = doThing;
+//           resolve();
+//         }),
+//     );
+//     }, 100);
+//   });
+// });
+//
+// router.afterEach(() => {
+//   const finish = finishViewTransition;
+//   finishViewTransition = undefined;
+//   if (finish) nextTick(finish);
+// });

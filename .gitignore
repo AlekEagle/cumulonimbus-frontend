@@ -12,9 +12,11 @@ lerna-debug.log*
 
 node_modules
 dist
+demo-dist
 dev-dist
 dist-ssr
 *.local
+*.tsbuildinfo
 .yarn
 
 # Editor directories and files
@@ -28,6 +30,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local only development configs
+vite.config.development-local-*.ts
 
 # Lockfiles
 package-lock.json

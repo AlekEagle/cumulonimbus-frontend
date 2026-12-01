@@ -1,11 +1,11 @@
 // In-House Modules
 import Cumulonimbus from 'cumulonimbus-wrapper';
-import defaultErrorHandler from '@/utils/defaultErrorHandler.js';
-import persistPiniaRef from '@/utils/persistPiniaRef.js';
+import defaultErrorHandler from '#/defaultErrorHandler.js';
+import persistPiniaRef from '#/persistPiniaRef.js';
 
 // Other Store Modules
 import { domainPickerStore } from './domainPicker.js';
-import { toastStore } from './toast.js';
+import { toastStore, ToastType } from './toast.js';
 import { secondFactorChallengerStore } from './secondFactorChallenger.js';
 
 // External Modules
@@ -13,22 +13,15 @@ import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 
-const BaseAPIURLs: { [key: string]: string } = {
-  production: `${window.location.protocol}//${window.location.host}/api`,
-  ptb: 'https://alekeagle.me/api',
-  development: 'http://localhost:8000/api',
-};
-
-const BaseThumbnailURLs: { [key: string]: string } = {
-  production: `${window.location.protocol}//previews.${window.location.host}`,
-  ptb: 'https://previews.alekeagle.me',
-  development: 'http://localhost:8100',
-};
-
 export const cumulonimbusOptions: Cumulonimbus.ClientOptions = {
-  baseURL: BaseAPIURLs[import.meta.env.MODE],
-  baseThumbnailURL: BaseThumbnailURLs[import.meta.env.MODE],
+  baseURL: __API_BASE_URL__,
+  baseThumbnailURL: __THUMBNAIL_BASE_URL__,
 };
+
+interface User {
+  session: Cumulonimbus.Data.Session;
+  user: Cumulonimbus.Data.User;
+}
 
 // Store Definition
 export const userStore = defineStore('user', () => {
@@ -48,34 +41,42 @@ export const userStore = defineStore('user', () => {
     deep: true,
     immediate: true,
   });
+
   // The current account information.
-  const account = ref<{
-    session: Cumulonimbus.Data.Session;
-    user: Cumulonimbus.Data.User;
-  } | null>(null);
-  // persistPiniaRef(account, 'account', { deep: true, immediate: true });
+  const account = ref<User | null>(null);
+  persistPiniaRef(account, 'account', { deep: true, immediate: true });
+
   // --- Non-Persistent Data ---
+
   // The Cumulonimbus client.
   const client = ref<Cumulonimbus | null>(null);
-  // Is there actually a user logged in?
+
+  // Is there actually a user logged in? Settled after rehydration.
   const loggedIn = computed(
     () => account.value !== null && client.value !== null,
   );
-  // The selected user's token.
+
+  // The selected user's token. Immediately derived from the accounts store.
   const token = computed(() => {
     if (selectedUser.value === null) return null;
     const t = accounts.value[selectedUser.value];
     return typeof t === 'string' ? t : null;
   });
 
+  // A user's FQDN (Fully Qualified Domain Name) derived from the account information.
   const domain = computed(() => {
     if (account.value === null) return null;
     return `${
       account.value.user.subdomain ? account.value.user.subdomain + '.' : ''
     }${account.value.user.domain}`;
   });
+
   // Have we tried to rehydrate the client from a stored session?
-  const hasRehydrated = ref(false);
+  const hasRehydrated = ref(false),
+    rehydrationResult = ref<boolean | null>(null);
+  // The promise that resolves when rehydration is complete.
+  let rehydrationPromise: Promise<boolean> | null = null;
+
   // Is the stored account information being modified?
   const loading = ref(false);
 
@@ -264,7 +265,10 @@ export const userStore = defineStore('user', () => {
               case 'NOT_HANDLED':
                 switch ((error as Cumulonimbus.ResponseError).code) {
                   case 'INVALID_USER_ERROR':
-                    toast.show("I can't find anyone with that username!");
+                    toast.show(
+                      "I can't find anyone with that username!",
+                      ToastType.WARNING,
+                    );
                     return false;
                   default:
                     // If it still wasn't handled, throw the error.
@@ -279,7 +283,10 @@ export const userStore = defineStore('user', () => {
         case 'NOT_HANDLED':
           switch ((error as Cumulonimbus.ResponseError).code) {
             case 'INVALID_USER_ERROR':
-              toast.show("I can't find anyone with that username!");
+              toast.show(
+                "I can't find anyone with that username!",
+                ToastType.WARNING,
+              );
               return false;
             default:
               // If it still wasn't handled, throw the error.
@@ -340,13 +347,16 @@ export const userStore = defineStore('user', () => {
           // Handle special cases.
           switch ((error as Cumulonimbus.ResponseError).code) {
             case 'USER_EXISTS_ERROR':
-              toast.show('Someone already has that username or email!');
+              toast.show(
+                'Someone already has that username or email!',
+                ToastType.WARNING,
+              );
               return false;
             case 'INVALID_USERNAME_ERROR':
-              toast.show('Invalid username!');
+              toast.show('Invalid username!', ToastType.ERROR);
               return false;
             case 'INVALID_EMAIL_ERROR':
-              toast.show('Invalid email!');
+              toast.show('Invalid email!', ToastType.ERROR);
               return false;
             default:
               // If it still wasn't handled, throw the error.
@@ -420,8 +430,8 @@ export const userStore = defineStore('user', () => {
     }
   }
 
-  // Restore the client from a stored session and rehydrate the user information.
-  async function rehydrate(): Promise<boolean> {
+  // Restore the client from a stored session and rehydrate the user information. (Internal use only, a similarly named public function exists for external use)
+  async function __rehydrate(): Promise<boolean> {
     try {
       if (loading.value || client.value) return false;
       // Set the loading state.
@@ -429,11 +439,12 @@ export const userStore = defineStore('user', () => {
       // If there's no account information stored, return.
       if (!token.value) {
         loading.value = false;
-        return false;
+        // Return true because while we didn't have a session to restore, the rehydration process itself didn't fail.
+        return true;
       }
       // Create a new client with the stored session information.
       client.value = new Cumulonimbus(token.value, cumulonimbusOptions);
-      await refetch();
+      await refetch(false);
       // If nothing went wrong:
       // Return true to signify success.
       return true;
@@ -449,6 +460,18 @@ export const userStore = defineStore('user', () => {
       loading.value = false;
       hasRehydrated.value = true;
     }
+  }
+
+  // Public function to rehydrate the user state. Ensures that only one rehydration attempt is made at a time.
+  async function rehydrate(): Promise<boolean> {
+    if (hasRehydrated.value) return rehydrationResult.value ?? false;
+    if (!rehydrationPromise) {
+      rehydrationPromise = __rehydrate();
+      rehydrationPromise.then((result) => {
+        rehydrationResult.value = result;
+      });
+    }
+    return await rehydrationPromise;
   }
 
   // --- Account Switching ---
@@ -492,7 +515,9 @@ export const userStore = defineStore('user', () => {
       return true;
     } catch (error) {
       // Pass our error to the default error handler and check if it was handled.
-      switch (await defaultErrorHandler(error, router)) {
+      switch (
+        await defaultErrorHandler(error, router, ['INVALID_SESSION_ERROR'])
+      ) {
         case 'OK':
           // If the error was handled, return false.
           return false;
@@ -500,14 +525,13 @@ export const userStore = defineStore('user', () => {
           // Handle special cases.
           switch ((error as Cumulonimbus.ResponseError).code) {
             case 'INVALID_SESSION_ERROR':
-              // If it was, the session has already expired and we can pretend it was deleted successfully.
               // Reset the client and account information.
               client.value = null;
               account.value = null;
               // Mark the account as logged out (but still present) in the account switcher.
               markAccountExpired(username);
               // Return true to signify success.
-              return true;
+              return false;
             default:
               // If it still wasn't handled, throw the error.
               throw error;
@@ -581,10 +605,13 @@ export const userStore = defineStore('user', () => {
                 // Handle special cases.
                 switch ((error as Cumulonimbus.ResponseError).code) {
                   case 'USER_EXISTS_ERROR':
-                    toast.show('Someone already has that username!');
+                    toast.show(
+                      'Someone already has that username!',
+                      ToastType.ERROR,
+                    );
                     return false;
                   case 'INVALID_USERNAME_ERROR':
-                    toast.show('Invalid username!');
+                    toast.show('Invalid username!', ToastType.ERROR);
                     return false;
                   default:
                     // If it still wasn't handled, throw the error.
@@ -600,10 +627,10 @@ export const userStore = defineStore('user', () => {
           // Handle special cases.
           switch ((error as Cumulonimbus.ResponseError).code) {
             case 'USER_EXISTS_ERROR':
-              toast.show('Someone already has that username!');
+              toast.show('Someone already has that username!', ToastType.ERROR);
               return false;
             case 'INVALID_USERNAME_ERROR':
-              toast.show('Invalid username!');
+              toast.show('Invalid username!', ToastType.ERROR);
               return false;
             default:
               // If it still wasn't handled, throw the error.
@@ -669,10 +696,13 @@ export const userStore = defineStore('user', () => {
                 // Handle special cases.
                 switch ((error as Cumulonimbus.ResponseError).code) {
                   case 'USER_EXISTS_ERROR':
-                    toast.show('Someone already has that email!');
+                    toast.show(
+                      'Someone already has that email!',
+                      ToastType.ERROR,
+                    );
                     return false;
                   case `INVALID_EMAIL_ERROR`:
-                    toast.show('Invalid email!');
+                    toast.show('Invalid email!', ToastType.ERROR);
                     return false;
                   default:
                     // If it still wasn't handled, throw the error.
@@ -688,10 +718,10 @@ export const userStore = defineStore('user', () => {
           // Handle special cases.
           switch ((error as Cumulonimbus.ResponseError).code) {
             case 'USER_EXISTS_ERROR':
-              toast.show('Someone already has that email!');
+              toast.show('Someone already has that email!', ToastType.ERROR);
               return false;
             case `INVALID_EMAIL_ERROR`:
-              toast.show('Invalid email!');
+              toast.show('Invalid email!', ToastType.ERROR);
               return false;
             default:
               // If it still wasn't handled, throw the error.
@@ -732,10 +762,16 @@ export const userStore = defineStore('user', () => {
           // Handle special cases.
           switch ((error as Cumulonimbus.ResponseError).code) {
             case 'EMAIL_ALREADY_VERIFIED_ERROR':
-              toast.show('Your email is already verified!');
+              toast.show('Your email is already verified!', ToastType.ERROR);
               return false;
             case `INVALID_VERIFICATION_TOKEN_ERROR`:
-              toast.show('Invalid verification token!');
+              toast.show('Invalid verification token!', ToastType.ERROR);
+              return false;
+            case 'INVALID_USER_ERROR':
+              toast.show(
+                'This verification email belongs to a different account!',
+                ToastType.ERROR,
+              );
               return false;
             default:
               // If it still wasn't handled, throw the error.
@@ -773,7 +809,7 @@ export const userStore = defineStore('user', () => {
           // Handle special cases.
           switch ((error as Cumulonimbus.ResponseError).code) {
             case 'EMAIL_ALREADY_VERIFIED_ERROR':
-              toast.show('Your email is already verified!');
+              toast.show('Your email is already verified!', ToastType.ERROR);
               // Since the email is already verified, let's go ahead and update the account information.
               await refetch();
               return false;
@@ -890,14 +926,17 @@ export const userStore = defineStore('user', () => {
           // Handle special cases.
           switch ((error as Cumulonimbus.ResponseError).code) {
             case 'INVALID_DOMAIN_ERROR':
-              toast.show('You just missed that domain.');
+              toast.show('You just missed that domain.', ToastType.ERROR);
               await domainPicker.sync();
               return false;
             case 'SUBDOMAIN_NOT_ALLOWED_ERROR':
-              toast.show('Subdomains are not supported.');
+              toast.show('Subdomains are not supported.', ToastType.ERROR);
               return false;
             case 'SUBDOMAIN_TOO_LONG_ERROR':
-              toast.show('Subdomain cannot be longer than 63 characters.');
+              toast.show(
+                'Subdomain cannot be longer than 63 characters.',
+                ToastType.ERROR,
+              );
               return false;
             default:
               // If it still wasn't handled, throw the error.
@@ -993,7 +1032,7 @@ export const userStore = defineStore('user', () => {
           // Handle special cases.
           switch ((error as Cumulonimbus.ResponseError).code) {
             case 'INVALID_FILE_ERROR':
-              toast.show("You don't have any files to delete.");
+              toast.show("You don't have any files to delete.", ToastType.INFO);
               return -1;
             default:
               // If it still wasn't handled, throw the error.
@@ -1080,7 +1119,7 @@ export const userStore = defineStore('user', () => {
           // Handle special cases.
           switch ((error as Cumulonimbus.ResponseError).code) {
             case 'INVALID_USERNAME_ERROR':
-              toast.show('That is not your username.');
+              toast.show('That is not your username.', ToastType.ERROR);
               return false;
             default:
               // If it still wasn't handled, throw the error
@@ -1098,7 +1137,9 @@ export const userStore = defineStore('user', () => {
   }
 
   // Manually refetch account and session data.
-  async function refetch(): Promise<boolean> {
+  async function refetch(
+    handleInvalidSession: boolean = true,
+  ): Promise<boolean> {
     // Set the loading state.
     loading.value = true;
     // Try to refetch.
@@ -1115,12 +1156,19 @@ export const userStore = defineStore('user', () => {
       return true;
     } catch (error) {
       // Pass our error to the default error handler and check if it was handled.
-      switch (await defaultErrorHandler(error, router)) {
+      switch (
+        await defaultErrorHandler(
+          error,
+          router,
+          handleInvalidSession ? [] : ['INVALID_SESSION_ERROR'],
+        )
+      ) {
         case 'OK':
           // If the error was handled, return false.
           return false;
         case 'NOT_HANDLED':
-        // No special cases to handle here.
+          // The only special case we expect here is an invalid session, which will be handled by the calling site.
+          return false;
         case 'NOT_RESPONSE_ERROR':
         default:
           // If the error wasn't handled, throw it.

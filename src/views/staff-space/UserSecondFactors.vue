@@ -182,25 +182,25 @@
 
 <script lang="ts" setup>
   // Vue Components
-  import BackButton from '@/components/BackButton.vue';
-  import FormModal from '@/components/FormModal.vue';
-  import ConfirmModal from '@/components/ConfirmModal.vue';
-  import Paginator from '@/components/Paginator.vue';
-  import SelectableContentBox from '@/components/SelectableContentBox.vue';
-  import SkeletonContentBoxes from '@/components/SkeletonContentBoxes.vue';
-  import LoadingMessage from '@/components/LoadingMessage.vue';
+  import BackButton from '&/BackButton.vue';
+  import FormModal from '&/FormModal.vue';
+  import ConfirmModal from '&/ConfirmModal.vue';
+  import Paginator from '&/Paginator.vue';
+  import SelectableContentBox from '&/SelectableContentBox.vue';
+  import SkeletonContentBoxes from '&/SkeletonContentBoxes.vue';
+  import LoadingMessage from '&/LoadingMessage.vue';
 
   // In-House Modules
   import Cumulonimbus from 'cumulonimbus-wrapper';
-  import infoIcon from '@/assets/images/info.svg';
-  import toDateString from '@/utils/toDateString.js';
-  import backWithFallback from '@/utils/routerBackWithFallback.js';
-  import defaultErrorHandler from '@/utils/defaultErrorHandler.js';
+  import infoIcon from '!/images/info.svg';
+  import toDateString from '#/toDateString.js';
+  import useBackWithFallback from '#/useBackWithFallback.js';
+  import defaultErrorHandler from '#/defaultErrorHandler.js';
 
   // Store Modules
-  import { secondFactorsStore } from '@/stores/staff-space/secondFactors.js';
-  import { toastStore } from '@/stores/toast.js';
-  import { userStore } from '@/stores/user.js';
+  import { secondFactorsStore } from '$/staff-space/secondFactors.js';
+  import { toastStore } from '$/toast.js';
+  import { userStore } from '$/user.js';
 
   // External Modules
   import { ref, onMounted } from 'vue';
@@ -210,6 +210,7 @@
     toast = toastStore(),
     router = useRouter(),
     user = userStore(),
+    backWithFallback = useBackWithFallback(),
     selecting = ref(false),
     selected = ref<string[]>([]),
     page = ref(0),
@@ -259,7 +260,7 @@
           switch (e.code) {
             case 'INVALID_USER_ERROR':
               toast.show('This user does not exist.');
-              backWithFallback(router, '/staff/users', true);
+              backWithFallback('/staff/users', true);
           }
         }
       } else {
