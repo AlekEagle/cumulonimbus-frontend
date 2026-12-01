@@ -392,7 +392,10 @@
 
     // Do we have any accounts stored in localStorage?
     const accounts = localStorage.getItem('accounts');
-    if (!accounts || accounts === '{}') {
+    if (
+      (!accounts || accounts === '{}') &&
+      !localStorage.getItem('migrationComplete')
+    ) {
       // Open a hidden migration iframe to fetch accounts from alekeagle.me
       toast.show(
         'Trying to migrate settings from alekeagle.me...',
@@ -437,6 +440,7 @@
                 ToastType.SUCCESS,
                 10e3,
               );
+              localStorage.setItem('migrationComplete', 'true');
               break;
             default:
               console.error('Erm... what the squidward?', event.data);
