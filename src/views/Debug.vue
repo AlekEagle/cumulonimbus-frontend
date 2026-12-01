@@ -9,6 +9,7 @@
     ref="unregisterServiceWorkerModal"
     title="Unregister Service Worker?"
     @submit="unregisterServiceWorkerConfirm"
+    close-on-submit
   >
     <p>
       Unregistering the service worker can sometimes solve unexpected issues
@@ -19,6 +20,7 @@
     ref="triggerMigrationFlowModal"
     title="Retrigger Migration Flow?"
     @submit="triggerMigrationFlowConfirm"
+    close-on-submit
   >
     <p>
       This will retrigger the migration flow from alekeagle.me to

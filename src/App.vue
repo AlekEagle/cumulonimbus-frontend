@@ -151,6 +151,7 @@
     title="Migrate from alekeagle.me?"
     @submit="doMigration"
     ref="triggerMigrationFlowModal"
+    close-on-submit
   >
     <p>
       It looks like you're new to cumulonimbus.link! If you were previously
