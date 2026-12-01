@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <script>
       window.addEventListener('message', (event) => {
+        if (event.origin !== 'https://cumulonimbus.link') return;
         if (event.data && event.data.type === 'ready-to-receive') {
           console.log('Received ready-to-receive message from parent');
           const data = {
@@ -17,9 +18,10 @@
           console.log('Sending migration data to parent', data);
           event.source.postMessage(
             { type: 'migration-data', ...data },
-            event.origin,
+            'https://cumulonimbus.link',
           );
-          console.log(data);
+        } else {
+          console.error('Erm... what the squidward?', event.data);
         }
       });
 
@@ -40,10 +42,7 @@
             }
           });
         }
-        if (
-          window.opener &&
-          window.opener.location.host === 'cumulonimbus.link'
-        ) {
+        if (window.opener) {
           console.log(
             'Window has an opener, sending ready-to-send message to opener',
           );
