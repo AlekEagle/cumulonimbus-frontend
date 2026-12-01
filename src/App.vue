@@ -389,6 +389,63 @@
         });
       });
     }
+
+    // Do we have any accounts stored in localStorage?
+    const accounts = localStorage.getItem('accounts');
+    if (!accounts || accounts === '[]') {
+      // Open a hidden migration iframe to fetch accounts from alekeagle.me
+      toast.show(
+        'Trying to migrate settings from alekeagle.me...',
+        ToastType.INFO,
+        15e3,
+      );
+      const iframe = document.createElement('iframe');
+      iframe.style.display = 'none';
+      iframe.src = 'https://alekeagle.me';
+      function handleMessage(event: MessageEvent) {
+        if (event.origin !== 'https://alekeagle.me') return;
+        if (event.data && event.data.type)
+          switch (event.data.type) {
+            case 'ready-to-send':
+              iframe.contentWindow?.postMessage(
+                { type: 'ready-to-receive' },
+                'https://alekeagle.me',
+              );
+              break;
+            case 'migration-data':
+              const migrationData = event.data;
+              if (migrationData.accounts)
+                localStorage.setItem('accounts', migrationData.accounts);
+              if (migrationData.selectedUser)
+                localStorage.setItem(
+                  'selectedUser',
+                  migrationData.selectedUser,
+                );
+              if (migrationData.hour12)
+                localStorage.setItem('hour12', migrationData.hour12);
+              if (migrationData.itemsPerPage)
+                localStorage.setItem(
+                  'itemsPerPage',
+                  migrationData.itemsPerPage,
+                );
+              if (migrationData.theme)
+                localStorage.setItem('theme', migrationData.theme);
+              window.removeEventListener('message', handleMessage);
+              document.body.removeChild(iframe);
+              toast.show(
+                'Migration from alekeagle.me complete!',
+                ToastType.SUCCESS,
+                10e3,
+              );
+              break;
+            default:
+              console.error('Erm... what the squidward?', event.data);
+          }
+        else console.error('Unexpected message format', event.data);
+      }
+      window.addEventListener('message', handleMessage);
+      document.body.appendChild(iframe);
+    }
   });
 </script>
 
