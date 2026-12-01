@@ -53,7 +53,7 @@
             'https://cumulonimbus.link',
           );
         } else {
-          console.log('Not inside an iframe, no action taken.');
+          window.location.href = 'https://cumulonimbus.link';
         }
       }
       window.addEventListener('load', main);
