@@ -16,9 +16,6 @@ jobs:
   build:
     runs-on: self-hosted
 
-    env:
-      YARN_ENABLE_IMMUTABLE_INSTALLS: false
-
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -28,10 +25,20 @@ jobs:
         run: npm i
       - name: Build Production
         run: npm run build-prod
-      - name: Deploy
+      - name: Deploy Production Artifacts
         run: |
-          cp -R nginx/. /var/www-data/nginx/
+          cp -R nginx/. /var/cumulonimbus-frontend/nginx/
           for d in domain-specific-pages dist; do
-            find "/var/www-data/$d" -mindepth 1 -delete
-            cp -R "$d/." "/var/www-data/$d/"
+            find "/var/cumulonimbus-frontend/$d" -mindepth 1 -delete
+            cp -R "$d/." "/var/cumulonimbus-frontend/$d/"
           done
+      - name: Copy JWKS from API
+        run: |
+          mkdir -p /var/cumulonimbus-frontend/dist/.well-known
+          cp /var/cumulonimbus-api/certs/jwks.json /var/cumulonimbus-frontend/dist/.well-known/jwks.json
+      - name: Test NGINX configuration
+        run: /usr/local/bin/nginx-test
+        continue-on-error: false
+      - name: Reload NGINX
+        run: /usr/local/bin/nginx-reload
+        continue-on-error: false
