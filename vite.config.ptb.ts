@@ -1,5 +1,5 @@
 import { defineConfig } from 'vite';
-import { createConfig } from './vite.config';
+import { createConfig } from './vite.config.js';
 
 // Inherits everything from the production config (./vite.config.ts)
 // and overrides only what's different for the production preview.
