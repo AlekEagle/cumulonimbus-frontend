@@ -41,12 +41,10 @@
       const t = toast.value;
 
       if ('cRE' in t! && t.cRE?.ratelimit) {
-        // 1. Calculate static reset target
         const resetDate = addSeconds(new Date(), t.cRE.ratelimit.reset);
 
         const toTimeString = useTimeString(ref(resetDate), 1000);
 
-        // 3. Evaluate the reactive string value
         return toTimeString.value === 'Now'
           ? 'Go ahead and try again now!'
           : `You are being rate limited! Please wait ${toTimeString.value} before trying again.`;

@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
-import { createConfig } from './vite.config';
+import { createConfig } from './vite.config.js';
 
 // Inherits everything from the production config (./vite.config.ts) and
 // overrides only what's needed to build a self-contained single HTML file.
