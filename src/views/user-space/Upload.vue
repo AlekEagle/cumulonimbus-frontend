@@ -179,9 +179,13 @@
         if (data.status !== 201) {
           // Collect ratelimit headers.
           const ratelimitHeaders = {
-            limit: Number(data.headers.get('X-Ratelimit-Limit')),
-            remaining: Number(data.headers.get('X-Ratelimit-Remaining')),
-            reset: Number(data.headers.get('X-Ratelimit-Reset')),
+            limit: Number(data.headers.get('RateLimit-Limit')),
+            remaining: Number(data.headers.get('RateLimit-Remaining')),
+            reset: Number(data.headers.get('RateLimit-Reset')),
+            bucket: data.headers.get('RateLimit-Bucket')!,
+            reason: data.headers.get('RateLimit-Reason'),
+            retryAfter: Number(data.headers.get('Retry-After')),
+            skipped: data.headers.get('RateLimit-Skipped') === 'true',
           };
           throw new Cumulonimbus.ResponseError(
             await data.json(),
