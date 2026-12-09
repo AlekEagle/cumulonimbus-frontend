@@ -161,7 +161,7 @@
     ref="triggerMigrationFlowModal"
     close-on-submit
     deny-button="No Thanks"
-    submit-button="Yes Please!"
+    confirm-button="Yes Please!"
   >
     <p>
       It looks like you're new to cumulonimbus.link! If you were previously
