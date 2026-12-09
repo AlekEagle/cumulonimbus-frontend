@@ -1,92 +1,129 @@
 <template>
-  <h1>File Details</h1>
-  <h2>View and manage this file.</h2>
-  <div class="quick-action-buttons-container">
-    <BackButton fallback="/staff/files" />
-    <button
-      @click="deleteFileModal!.show()"
-      :disabled="file.loading || file.errored"
-    >
-      Delete
-    </button>
-    <button
-      @click="onShare"
-      :disabled="
-        (!shareIsSupported && !clipboardIsSupported) ||
-        file.loading ||
-        file.errored
-      "
-      v-text="copied ? 'Copied to clipboard!' : 'Share'"
-    />
-    <button @click="download" :disabled="file.loading || file.errored">
-      Download
-    </button>
-    <button
-      @click="renameFileModal!.show()"
-      :disabled="file.loading || file.errored"
-    >
-      Rename
-    </button>
-    <button
-      @click="editFileExtensionModal!.show()"
-      :disabled="file.loading || file.errored"
-    >
-      Edit Extension
-    </button>
-  </div>
-  <template v-if="!file.loading">
-    <template v-if="!file.errored">
-      <div class="content-box-container">
-        <template v-if="file.data">
-          <ContentBox
-            :title="filename"
-            :src="fileIcon"
-            :to="fileUrl"
-            theme-safe
-            nowrap
+  <div class="side-drawer-container">
+    <SideDrawer>
+      <div class="side-button-container">
+        <a :href="fileUrl" @click.prevent="openInNewTab">
+          <button
+            title="Open it in a new tab!"
+            :disabled="file.loading || file.errored"
           >
-            <span class="sb-code-label">
-              <p>Saved on Cumulonimbus as:</p>
-              <code v-text="file.data.id" />
-            </span>
-            <span class="sb-code-label">
-              <p>Uploaded:</p>
-              <code v-text="toDateString(new Date(file.data.createdAt))" />
-            </span>
-            <span class="sb-code-label">
-              <p>Last modified:</p>
-              <code v-text="toDateString(new Date(file.data.updatedAt))" />
-            </span>
-            <span class="sb-code-label">
-              <p>Size:</p>
-              <code v-text="size(file.data.size)" />
-            </span>
-            <p>Click me to open the file in a new tab.</p>
-          </ContentBox>
-        </template>
-        <LoadingMessage spinner v-else />
-      </div>
-      <Separator v-if="file.data && !file.errored" />
-      <div class="content-box-container" v-if="file.uploader">
-        <ContentBox
-          title="Uploaded by"
-          :src="profileIcon"
-          :to="`/staff/user?id=${file.uploader.id}`"
-          theme-safe
+            Open
+          </button>
+        </a>
+        <button
+          title="Share"
+          @click="onShare(false)"
+          :disabled="file.loading || file.errored"
         >
-          <p>
-            {{ file.uploader.username }} (<code>{{ file.uploader.id }}</code
-            >)
-          </p>
-        </ContentBox>
+          Share
+        </button>
+        <button
+          title="Download the file!"
+          @click="download"
+          :disabled="file.loading || file.errored"
+        >
+          Download
+        </button>
+        <button
+          class="dangerous"
+          title="Delete the file permanently."
+          @click="deleteFileModal!.show()"
+          :disabled="file.loading || file.errored"
+        >
+          Delete
+        </button>
       </div>
-    </template>
-    <div v-else>
-      <h1>Something went wrong.</h1>
-      <button @click="fetchFile">Retry</button>
+    </SideDrawer>
+    <div class="side-drawer-companion-content">
+      <template v-if="!file.loading">
+        <template v-if="!file.errored">
+          <template v-if="file.data">
+            <div class="container-container">
+              <InfoBoxView>
+                <InfoBoxLine label="Filename:">
+                  <template #buttons>
+                    <button
+                      aria-label="Edit Filename"
+                      @click="renameFileModal!.show()"
+                    >
+                      rename
+                    </button>
+                  </template>
+                  <template #default>
+                    <Code inline :raw-text="filename" />
+                  </template>
+                </InfoBoxLine>
+                <InfoBoxLine label="File ID:">
+                  <template #buttons>
+                    <button
+                      aria-label="Edit the file's extension"
+                      @click="editFileExtensionModal!.show()"
+                    >
+                      edit extension
+                    </button>
+                    <button
+                      aria-label="Copy the file's URL"
+                      @click="onShare(true)"
+                    >
+                      copy url
+                    </button>
+                  </template>
+                  <template #default>
+                    <Code inline :raw-text="file.data!.id" />
+                  </template>
+                </InfoBoxLine>
+                <InfoBoxLine label="File Size:">
+                  <template #default>
+                    <Code inline :raw-text="size(file.data!.size)" />
+                  </template>
+                </InfoBoxLine>
+                <InfoBoxLine label="Uploaded:">
+                  <template #default>
+                    <Code
+                      inline
+                      :raw-text="toDateString(new Date(file.data!.createdAt))"
+                    />
+                  </template>
+                </InfoBoxLine>
+                <InfoBoxLine
+                  v-if="file.data!.createdAt !== file.data!.updatedAt"
+                  label="Last Modified:"
+                >
+                  <template #default>
+                    <Code
+                      inline
+                      :raw-text="toDateString(new Date(file.data!.updatedAt))"
+                    />
+                  </template>
+                </InfoBoxLine>
+                <InfoBoxLine label="Uploader:">
+                  <template #buttons>
+                    <button
+                      aria-label="View Uploader Profile"
+                      @click="
+                        router.push(`/staff/user?id=${file.uploader?.id}`)
+                      "
+                    >
+                      view profile
+                    </button>
+                  </template>
+                  <template #default>
+                    <Code inline :raw-text="file.uploader?.username" />
+                  </template>
+                </InfoBoxLine>
+              </InfoBoxView>
+            </div>
+          </template>
+          <LoadingMessage spinner v-else />
+        </template>
+        <div v-else>
+          <h1>Something went wrong.</h1>
+          <button @click="fetchFile">Retry</button>
+        </div>
+      </template>
+      <LoadingMessage spinner v-else />
     </div>
-  </template>
-  <LoadingMessage spinner v-else />
+  </div>
   <ConfirmModal
     ref="deleteFileModal"
     @submit="deleteFile"
@@ -154,21 +191,20 @@
 
 <script lang="ts" setup>
   // Vue Components
-  import BackButton from '&/BackButton.vue';
+  import Code from '&/Code.vue';
   import ConfirmModal from '&/ConfirmModal.vue';
-  import ContentBox from '&/ContentBox.vue';
   import FormModal from '&/FormModal.vue';
   import FullscreenLoadingMessage from '&/FullscreenLoadingMessage.vue';
+  import InfoBoxLine from '&/InfoBoxLine.vue';
+  import InfoBoxView from '&/InfoBoxView.vue';
   import LoadingMessage from '&/LoadingMessage.vue';
   import ProgressBar from '&/ProgressBar.vue';
-  import Separator from '&/Separator.vue';
+  import SideDrawer from '&/SideDrawer.vue';
 
   // In-House Modules
   import useBackWithFallback from '#/useBackWithFallback.js';
   import downloadBlob from '#/downloadBlob.js';
   import fetchWithProgress from '#/fetchWithProgress.js';
-  import fileIcon from '!/images/file.svg';
-  import profileIcon from '!/images/profile.svg';
   import size from '#/size.js';
   import toDateString from '#/toDateString.js';
 
@@ -210,7 +246,7 @@
     extensionInput = ref<HTMLInputElement>(),
     fullscreenProgress = ref<InstanceType<typeof FullscreenLoadingMessage>>(),
     progress = ref(0),
-    { isSupported: clipboardIsSupported, copy, copied } = useClipboard(),
+    { isSupported: clipboardIsSupported, copy } = useClipboard(),
     { share, isSupported: shareIsSupported } = useShare();
 
   async function fetchFile() {
@@ -223,6 +259,13 @@
   }
 
   onMounted(fetchFile);
+
+  function openInNewTab() {
+    if (file.loading || file.errored) return;
+    if (file.data) {
+      window.open(`${__CDN_BASE_URL__}/${file.data.id}`, '_blank');
+    }
+  }
 
   async function renameFile(data: { filename: string }) {
     try {
@@ -289,8 +332,8 @@
     }
   }
 
-  async function onShare() {
-    if (shareIsSupported) {
+  async function onShare(forceClipboard: boolean) {
+    if (shareIsSupported && !forceClipboard) {
       await share({
         title: 'Cumulonimbus',
         text: 'Check out this file on Cumulonimbus, an open-source cloud hosting platform!',

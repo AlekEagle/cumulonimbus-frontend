@@ -1,19 +1,8 @@
 <template>
-  <h1>Utilities</h1>
-  <h2>Some nice utilities for staff users.</h2>
-  <div class="quick-action-buttons-container">
-    <BackButton fallback="/staff" />
-  </div>
-
-  <div class="content-box-container">
-    <ContentBox
-      title="Log Level"
-      :src="gearIcon"
-      theme-safe
-      @click="displayLogLevelModal"
-    >
-      Change the log level for the backend server.
-    </ContentBox>
+  <div class="dashboard content">
+    <nav class="dashboard-links">
+      <button @click="displayLogLevelModal">Log Level</button>
+    </nav>
   </div>
 
   <FormModal
@@ -60,14 +49,11 @@
 
 <script lang="ts" setup>
   // Vue Components
-  import BackButton from '&/BackButton.vue';
-  import ContentBox from '&/ContentBox.vue';
   import FormModal from '&/FormModal.vue';
   import LoadingMessage from '&/LoadingMessage.vue';
   import Select from '&/Select.vue';
 
   // In-House Modules
-  import gearIcon from '!/images/gear.svg';
   import Cumulonimbus from 'cumulonimbus-wrapper';
 
   // Store Modules
@@ -101,3 +87,18 @@
     }
   }
 </script>
+
+<style scoped>
+  .dashboard {
+    padding-block: clamp(2rem, 5vw, 4rem) clamp(3.5rem, 8vw, 6.5rem);
+    color: var(--look-page-text);
+    transition: color var(--theme-switch-time) ease;
+  }
+
+  .dashboard-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.75rem;
+    margin: 1.5rem 0 2.5rem;
+  }
+</style>

@@ -47,10 +47,14 @@ export const router = createRouter({
       path: '/about',
       name: 'about',
       components: {
+        header: () => import('@/headers/SuperQuickHeader.vue'),
         default: () => import('@/views/About.vue'),
       },
       meta: {
-        noClouds: true,
+        header: {
+          title: 'About Cumulonimbus',
+          subtitle: "It's about the stuff and things.",
+        },
       },
     },
     // Auth page route
@@ -101,20 +105,32 @@ export const router = createRouter({
       path: '/dashboard/files',
       name: 'user-space-files',
       components: {
+        header: () => import('@/headers/SuperQuickHeader.vue'),
         default: () => import('@/views/user-space/Files.vue'),
       },
       meta: {
         requiresAuth: true,
+        header: {
+          title: 'Your Files',
+          subtitle: 'Yeah, you uploaded all this.',
+          backButton: '/dashboard',
+        },
       },
     },
     {
       path: '/dashboard/file',
       name: 'user-space-file',
       components: {
+        header: () => import('@/headers/SuperQuickHeader.vue'),
         default: () => import('@/views/user-space/File.vue'),
       },
       meta: {
         requiresAuth: true,
+        header: {
+          title: 'File Details',
+          subtitle: 'Yeah, this one looks like a keeper.',
+          backButton: '/dashboard/files',
+        },
       },
     },
     {
@@ -131,40 +147,64 @@ export const router = createRouter({
       path: '/dashboard/account',
       name: 'user-space-account',
       components: {
+        header: () => import('@/headers/SuperQuickHeader.vue'),
         default: () => import('@/views/user-space/Account.vue'),
       },
       meta: {
         requiresAuth: true,
+        header: {
+          title: 'Your Account',
+          subtitle: "This one's all about you.",
+          backButton: '/dashboard',
+        },
       },
     },
     {
       path: '/dashboard/account/sessions',
       name: 'user-space-account-sessions',
       components: {
+        header: () => import('@/headers/SuperQuickHeader.vue'),
         default: () => import('@/views/user-space/AccountSessions.vue'),
       },
       meta: {
         requiresAuth: true,
+        header: {
+          title: 'Your Active Sessions',
+          subtitle: 'Where else are you logged in?',
+          backButton: '/dashboard/account',
+        },
       },
     },
     {
       path: '/dashboard/account/second-factors',
       name: 'user-space-account-second-factors',
       components: {
+        header: () => import('@/headers/SuperQuickHeader.vue'),
         default: () => import('@/views/user-space/AccountSecondFactors.vue'),
       },
       meta: {
         requiresAuth: true,
+        header: {
+          title: 'Your Second Factors',
+          subtitle: 'Multi-factor authentication rocks!',
+          backButton: '/dashboard/account',
+        },
       },
     },
     {
       path: '/dashboard/setup-guides',
       name: 'user-space-setup-guides',
       components: {
+        header: () => import('@/headers/SuperQuickHeader.vue'),
         default: () => import('@/views/user-space/SetupGuides.vue'),
       },
       meta: {
         requiresAuth: true,
+        header: {
+          title: 'Setup Guides',
+          subtitle: "We're here to guide you through the setup process.",
+          backButton: '/dashboard',
+        },
       },
     },
     {
@@ -184,133 +224,199 @@ export const router = createRouter({
       path: '/staff',
       name: 'staff-space-dashboard',
       components: {
+        header: () => import('@/headers/SuperQuickHeader.vue'),
         default: () => import('@/views/staff-space/Dashboard.vue'),
       },
       meta: {
         requiresAuth: true,
         requiresStaff: true,
-        noClouds: true,
+        header: {
+          title: 'Staff Dashboard',
+          subtitle: 'MFW (My Face When) when the staff is dashboard!',
+        },
       },
     },
     {
       path: '/staff/users',
       name: 'staff-space-users',
       components: {
+        header: () => import('@/headers/SuperQuickHeader.vue'),
         default: () => import('@/views/staff-space/Users.vue'),
       },
       meta: {
         requiresAuth: true,
         requiresStaff: true,
+        header: {
+          title: 'Users',
+          subtitle: 'Manage all the users!',
+          backButton: '/staff',
+        },
       },
     },
     {
       path: '/staff/user',
       name: 'staff-space-user',
       components: {
+        header: () => import('@/headers/SuperQuickHeader.vue'),
         default: () => import('@/views/staff-space/User.vue'),
       },
       meta: {
         requiresAuth: true,
         requiresStaff: true,
+        header: {
+          title: 'User Details',
+          subtitle: 'Manage user information and settings.',
+          backButton: '/staff/users',
+        },
       },
     },
     {
       path: '/staff/user/sessions',
       name: 'staff-space-user-sessions',
       components: {
+        header: () => import('@/headers/SuperQuickHeader.vue'),
         default: () => import('@/views/staff-space/UserSessions.vue'),
       },
       meta: {
         requiresAuth: true,
         requiresStaff: true,
+        header: {
+          title: 'User Sessions',
+          subtitle: 'Manage user sessions.',
+          backButton: '/staff/user',
+        },
       },
     },
     {
       path: '/staff/user/second-factors',
       name: 'staff-space-user-second-factors',
       components: {
+        header: () => import('@/headers/SuperQuickHeader.vue'),
         default: () => import('@/views/staff-space/UserSecondFactors.vue'),
       },
       meta: {
         requiresAuth: true,
         requiresStaff: true,
+        header: {
+          title: 'User Second Factors',
+          subtitle: 'Manage user second factors.',
+          backButton: '/staff/user',
+        },
       },
     },
     {
       path: '/staff/files',
       name: 'staff-space-files',
       components: {
+        header: () => import('@/headers/SuperQuickHeader.vue'),
         default: () => import('@/views/staff-space/Files.vue'),
       },
       meta: {
         requiresAuth: true,
         requiresStaff: true,
+        header: {
+          title: 'Files',
+          subtitle: 'Look at all of those files!',
+          backButton: '/staff',
+        },
       },
     },
     {
       path: '/staff/file',
       name: 'staff-space-file',
       components: {
+        header: () => import('@/headers/SuperQuickHeader.vue'),
         default: () => import('@/views/staff-space/File.vue'),
       },
       meta: {
         requiresAuth: true,
         requiresStaff: true,
+        header: {
+          title: 'File Details',
+          subtitle: "Yup, that's a file.",
+          backButton: '/staff/files',
+        },
       },
     },
     {
       path: '/staff/domains',
       name: 'staff-space-domains',
       components: {
+        header: () => import('@/headers/SuperQuickHeader.vue'),
         default: () => import('@/views/staff-space/Domains.vue'),
       },
       meta: {
         requiresAuth: true,
         requiresStaff: true,
+        header: {
+          title: 'Domains',
+          subtitle: 'Look at the domains everyone can use!',
+          backButton: '/staff',
+        },
       },
     },
     {
       path: '/staff/setup-guides',
       name: 'staff-space-setup-guides',
       components: {
+        header: () => import('@/headers/SuperQuickHeader.vue'),
         default: () => import('@/views/staff-space/SetupGuides.vue'),
       },
       meta: {
         requiresAuth: true,
         requiresStaff: true,
+        header: {
+          title: 'Setup Guides',
+          subtitle: 'Help your users set up things correctly.',
+          backButton: '/staff',
+        },
       },
     },
     {
       path: '/staff/setup-guide',
       name: 'staff-space-setup-guide',
       components: {
+        header: () => import('@/headers/StaffSetupGuide.vue'),
         default: () => import('@/views/staff-space/SetupGuide.vue'),
       },
       meta: {
         requiresAuth: true,
         requiresStaff: true,
+        noClouds: false,
       },
     },
     {
       path: '/staff/kill-switches',
       name: 'staff-space-kill-switches',
       components: {
+        header: () => import('@/headers/SuperQuickHeader.vue'),
         default: () => import('@/views/staff-space/KillSwitches.vue'),
       },
       meta: {
         requiresAuth: true,
         requiresStaff: true,
+        header: {
+          title: 'Kill Switches',
+          subtitle: 'Me when I kill the switches! :trol:',
+          backButton: '/staff',
+        },
       },
     },
     {
       path: '/staff/utilities',
       name: 'staff-space-utilities',
       components: {
+        header: () => import('@/headers/SuperQuickHeader.vue'),
         default: () => import('@/views/staff-space/Utilities.vue'),
       },
       meta: {
         requiresAuth: true,
         requiresStaff: true,
+        header: {
+          title: 'Utilities',
+          subtitle: 'Some nice utilities for staff users.',
+          backButton: '/staff',
+        },
       },
     },
     // Testing routes
@@ -357,10 +463,16 @@ export const router = createRouter({
       path: '/:pathMatch(.*)*',
       name: '404',
       components: {
-        header: () => import('@/headers/404.vue'),
+        header: () => import('@/headers/SuperQuickHeader.vue'),
         default: () => import('@/views/404.vue'),
       },
-      meta: {},
+      meta: {
+        header: {
+          title: "404. We couldn't find that.",
+          subtitle: 'Your requested page is in another castle.',
+          backButton: '/',
+        },
+      },
     },
   ],
 });

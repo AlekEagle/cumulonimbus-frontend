@@ -3,7 +3,6 @@ import Cumulonimbus from 'cumulonimbus-wrapper';
 import defaultErrorHandler from '#/defaultErrorHandler.js';
 
 // Other Store Modules
-import { toastStore } from '../toast.js';
 import { userStore } from '../user.js';
 
 // External Modules
@@ -16,7 +15,6 @@ export type SlimFile = Pick<Cumulonimbus.Data.File, 'id' | 'name'>;
 // Store Definition
 export const dashboardStore = defineStore('user-space-dashboard', () => {
   const user = userStore(),
-    toast = toastStore(),
     router = useRouter();
 
   const files = ref<SlimFile[]>([]),

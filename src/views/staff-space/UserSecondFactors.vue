@@ -1,68 +1,76 @@
 <template>
-  <h1>Second Factors</h1>
-  <h2>
-    {{ secondFactors.owner ? secondFactors.owner.username : 'A user' }}'s
-    registered second factors.
-  </h2>
-  <div class="quick-action-buttons-container">
-    <BackButton :fallback="`/staff/user?id=${secondFactors.owner?.id}`" />
-    <template v-if="!selecting">
-      <button @click="selecting = true" :disabled="secondFactors.loading">
-        Select...
-      </button>
-      <button @click="deleteAllSecondFactorsModal!.show()">Delete All</button>
-    </template>
-    <template v-else>
-      <button @click="cancelSelection" :disabled="secondFactors.loading">
-        Cancel Selection
-      </button>
-      <button
-        @click="confirmDeleteMultipleModal!.show()"
+  <div class="side-drawer-container">
+    <SideDrawer ref="drawer" hidden-by-default>
+      <div class="side-button-container">
+        <button
+          class="dangerous"
+          v-if="selected.length > 0"
+          @click="confirmDeleteMultipleModal!.show()"
+          title="Deleted selected second factors."
+        >
+          Delete Selected
+        </button>
+      </div>
+    </SideDrawer>
+    <div class="side-drawer-companion-content">
+      <Paginator
+        v-model="page"
+        @page-change="fetchSecondFactors"
+        :item-count="secondFactors.data?.count || 0"
         :disabled="secondFactors.loading"
       >
-        Delete Selected
-      </button>
-    </template>
+        <template v-if="!secondFactors.loading">
+          <template v-if="!secondFactors.errored">
+            <ListView
+              v-if="secondFactors.data && secondFactors.data.count > 0"
+              grow
+              padding
+            >
+              <ListItem
+                v-for="factor in secondFactors.data.items"
+                :key="factor.id"
+                :title="factor.name"
+                @interact="onSecondFactorClick(factor)"
+              >
+                <ListColumn fit-content dont-pass-click>
+                  <Checkmark
+                    :checked="selected.includes(factor.id)"
+                    @change="toggleSelection(factor.id)"
+                  />
+                </ListColumn>
+                <ListColumn class="factor-name">{{ factor.name }}</ListColumn>
+                <ListColumn no-wrap class="factor-id">
+                  <Code inline :raw-text="factor.id" />
+                </ListColumn>
+                <ListColumn fit-content dont-pass-click>
+                  <span
+                    class="list-button-container"
+                    @click.stop="selectAndAskDelete(factor.id)"
+                    tabindex="0"
+                  >
+                    <span class="list-button delete dangerous" />
+                  </span>
+                </ListColumn>
+              </ListItem>
+            </ListView>
+            <div v-else class="no-content-container">
+              <h1>
+                {{
+                  secondFactors.owner ? secondFactors.owner.username : 'A user'
+                }}
+                has no registered second factors.
+              </h1>
+            </div>
+          </template>
+          <div class="no-content-container" v-else>
+            <h1>Something went wrong.</h1>
+            <button @click="fetchSecondFactors">Retry</button>
+          </div>
+        </template>
+        <SkeletonContentBoxes v-else />
+      </Paginator>
+    </div>
   </div>
-
-  <Paginator
-    v-model="page"
-    @page-change="fetchSecondFactors"
-    :item-count="secondFactors.data?.count || 0"
-    :disabled="secondFactors.loading"
-  >
-    <template v-if="!secondFactors.loading">
-      <template v-if="!secondFactors.errored">
-        <div
-          v-if="secondFactors.data && secondFactors.data.count > 0"
-          class="content-box-container grow"
-        >
-          <SelectableContentBox
-            v-for="secondFactor in secondFactors.data.items"
-            :title="secondFactor.name"
-            :selecting="selecting"
-            :src="infoIcon"
-            theme-safe
-            :selected="selected.includes(secondFactor.id + '')"
-            @click="onSecondFactorClick(secondFactor)"
-          >
-            Click me to manage this second factor.
-          </SelectableContentBox>
-        </div>
-        <div v-else class="no-content-container">
-          <h1>
-            {{ secondFactors.owner ? secondFactors.owner.username : 'A user' }}
-            has no registered second factors.
-          </h1>
-        </div>
-      </template>
-      <div class="no-content-container" v-else>
-        <h1>Something went wrong.</h1>
-        <button @click="fetchSecondFactors">Retry</button>
-      </div>
-    </template>
-    <SkeletonContentBoxes v-else />
-  </Paginator>
 
   <ConfirmModal
     ref="manageSecondFactorModal"
@@ -182,17 +190,19 @@
 
 <script lang="ts" setup>
   // Vue Components
-  import BackButton from '&/BackButton.vue';
-  import FormModal from '&/FormModal.vue';
+  import Checkmark from '&/Checkmark.vue';
+  import Code from '&/Code.vue';
   import ConfirmModal from '&/ConfirmModal.vue';
+  import FormModal from '&/FormModal.vue';
+  import ListView from '&/ListView.vue';
+  import ListItem from '&/ListItem.vue';
+  import ListColumn from '&/ListColumn.vue';
   import Paginator from '&/Paginator.vue';
-  import SelectableContentBox from '&/SelectableContentBox.vue';
-  import SkeletonContentBoxes from '&/SkeletonContentBoxes.vue';
+  import SideDrawer from '&/SideDrawer.vue';
   import LoadingMessage from '&/LoadingMessage.vue';
 
   // In-House Modules
   import Cumulonimbus from 'cumulonimbus-wrapper';
-  import infoIcon from '!/images/info.svg';
   import toDateString from '#/toDateString.js';
   import useBackWithFallback from '#/useBackWithFallback.js';
   import defaultErrorHandler from '#/defaultErrorHandler.js';
@@ -229,21 +239,24 @@
     }
   }
 
+  function toggleSelection(secondFactorId: string) {
+    if (selected.value.includes(secondFactorId)) {
+      selected.value = selected.value.filter((id) => id !== secondFactorId);
+    } else {
+      selected.value.push(secondFactorId);
+    }
+  }
+
+  async function selectAndAskDelete(secondFactorId: string) {
+    await secondFactors.getSecondFactor(secondFactorId + '');
+    confirmDeleteModal.value?.show();
+  }
+
   async function onSecondFactorClick(
     secondFactor: Pick<Cumulonimbus.Data.SecondFactor, 'id' | 'name'>,
   ) {
-    if (selecting.value) {
-      if (selected.value.includes(secondFactor.id + '')) {
-        selected.value = selected.value.filter(
-          (id) => id !== secondFactor.id + '',
-        );
-      } else {
-        selected.value.push(secondFactor.id + '');
-      }
-    } else {
-      manageSecondFactorModal.value!.show();
-      await secondFactors.getSecondFactor(secondFactor.id + '');
-    }
+    manageSecondFactorModal.value!.show();
+    await secondFactors.getSecondFactor(secondFactor.id + '');
   }
 
   onMounted(initPage);

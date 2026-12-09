@@ -163,6 +163,7 @@
     font-family: var(--font-standard);
     font-size: 18px;
     padding: 0 5px;
+    color: var(--look-page-text);
   }
 
   .modal .modal-content p,

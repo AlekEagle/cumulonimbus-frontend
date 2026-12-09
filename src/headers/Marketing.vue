@@ -17,7 +17,10 @@
       <span class="url-part">/{{ featured }}</span>
     </p>
 
-    <div class="drop-hint js-required">
+    <div
+      class="drop-hint js-required"
+      @dragover="router.push('/dashboard/upload')"
+    >
       <img
         aria-hidden="true"
         src="!/images/upload.svg"
@@ -30,10 +33,18 @@
           as it's up.
         </p>
       </div>
-      <button class="button" type="button" data-pick>Choose a file</button>
+      <RouterButton
+        to="/dashboard/upload"
+        class="button"
+        type="button"
+        data-pick
+        text="Choose a file"
+      />
     </div>
 
-    <RouterButton class="button" to="/auth">Open the dashboard</RouterButton>
+    <RouterButton class="button" to="/auth" text="Open the dashboard" />
+    <br />
+    <br />
     <p>
       Anyone can sign up, host any file, then share it from whichever of our
       domains you like.
@@ -46,14 +57,17 @@
   import RouterButton from '&/RouterButton.vue';
 
   // In-House Modules
-  // No In-House Modules to import here.
+  import { debugRef } from '#/debug';
 
   // Store Modules
-  // No Store Modules to import here.
+  import { toastStore } from '$/toast.js';
 
   // External Modules
-  import { debugRef } from '#/debug';
-  import { watch } from 'vue';
+  import { watch, onMounted, onBeforeUnmount } from 'vue';
+  import { useRouter } from 'vue-router';
+
+  const router = useRouter(),
+    toast = toastStore();
 
   const siteOverride = debugRef<null | string>(null, {
     type: 'text',
@@ -75,6 +89,19 @@
         return span;
       }),
     );
+  });
+
+  function pasteHandler() {
+    router.push('/dashboard/upload');
+    toast.show('Paste one more time please!');
+  }
+
+  onMounted(() => {
+    document.addEventListener('paste', pasteHandler);
+  });
+
+  onBeforeUnmount(() => {
+    document.removeEventListener('paste', pasteHandler);
   });
 
   // const featured = "iu94IKgA1w.mp4"; // 404

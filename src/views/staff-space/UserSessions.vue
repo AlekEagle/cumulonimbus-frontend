@@ -1,66 +1,75 @@
 <template>
-  <h1>Active Sessions</h1>
-  <h2>
-    {{ sessions.owner ? sessions.owner.username : 'A user' }}'s active sessions.
-  </h2>
-  <div class="quick-action-buttons-container">
-    <BackButton :fallback="`/staff/user?id=${sessions.owner?.id}`" />
-    <button
-      v-if="!selecting"
-      @click="selecting = true"
-      :disabled="sessions.loading"
-    >
-      Select...
-    </button>
-    <button v-if="!selecting" @click="deleteAllSessionsModal!.show()">
-      Delete All
-    </button>
-    <template v-else>
-      <button @click="cancelSelection" :disabled="sessions.loading">
-        Cancel Selection
-      </button>
-      <button @click="confirmDeleteModal!.show()" :disabled="sessions.loading">
-        Delete Selected
-      </button>
-    </template>
-  </div>
-
-  <Paginator
-    v-model="page"
-    @page-change="fetchSessions"
-    :item-count="sessions.data?.count || 0"
-    :disabled="sessions.loading"
-  >
-    <template v-if="!sessions.loading">
-      <template v-if="!sessions.errored">
-        <div
-          v-if="sessions.data && sessions.data.count > 0"
-          class="content-box-container grow"
+  <div class="side-drawer-container">
+    <SideDrawer ref="drawer" hidden-by-default>
+      <div class="side-button-container">
+        <button
+          class="dangerous"
+          @click="confirmDeleteModal?.show()"
+          v-if="selected.length > 0"
         >
-          <SelectableContentBox
-            v-for="session in sessions.data.items"
-            :title="session.name"
-            :selecting="selecting"
-            :src="infoIcon"
-            theme-safe
-            :selected="selected.includes(session.id + '')"
-            @click="onSessionClick(session)"
-          >
-            Click me to manage this session.
-          </SelectableContentBox>
-        </div>
-        <div v-else class="no-content-container">
-          <h1>This user has no active sessions.</h1>
-          <h2>They have not used their account.</h2>
-        </div>
-      </template>
-      <div class="no-content-container" v-else>
-        <h1>Something went wrong.</h1>
-        <button @click="fetchSessions">Retry</button>
+          Delete Selected
+        </button>
+        <button class="dangerous" @click="deleteAllSessionsModal?.show()">
+          Sign User Out Everywhere
+        </button>
       </div>
-    </template>
-    <SkeletonContentBoxes v-else />
-  </Paginator>
+    </SideDrawer>
+    <div class="side-drawer-companion-content">
+      <Paginator
+        v-model="page"
+        @page-change="fetchSessions"
+        :item-count="sessions.data?.count || 0"
+        :disabled="sessions.loading"
+      >
+        <template v-if="!sessions.loading">
+          <template v-if="!sessions.errored">
+            <ListView
+              v-if="sessions.data && sessions.data.count > 0"
+              grow
+              padding
+            >
+              <ListItem
+                v-for="session in sessions.data.items"
+                :key="session.id"
+                :title="session.name"
+                @click="onSessionClick(session)"
+              >
+                <ListColumn fit-content dont-pass-click>
+                  <Checkmark
+                    :checked="selected.includes(session.id + '')"
+                    @change="toggleSelection(session.id)"
+                  />
+                </ListColumn>
+                <ListColumn class="session-name">{{ session.name }}</ListColumn>
+                <ListColumn no-wrap no-ellipsis class="session-id">
+                  <Code inline :raw-text="session.id" />
+                </ListColumn>
+                <ListColumn fit-content dont-pass-click>
+                  <span
+                    class="list-button-container"
+                    @click.stop="selectAndAskDelete(session.id)"
+                    tabindex="0"
+                  >
+                    <span class="list-button delete dangerous" />
+                  </span>
+                </ListColumn>
+              </ListItem>
+            </ListView>
+            <div v-else class="no-content-container">
+              <h1>No active sessions found.</h1>
+            </div>
+          </template>
+          <template v-else>
+            <h1>Something went wrong.</h1>
+            <button @click="fetchSessions">Try again</button>
+          </template>
+        </template>
+        <template v-else>
+          <LoadingMessage spinner />
+        </template>
+      </Paginator>
+    </div>
+  </div>
   <ConfirmModal
     ref="confirmDeleteModal"
     title="Are you sure?"
@@ -137,19 +146,21 @@
 
 <script lang="ts" setup>
   // Vue Components
-  import BackButton from '&/BackButton.vue';
+  import Checkmark from '&/Checkmark.vue';
+  import Code from '&/Code.vue';
   import ConfirmModal from '&/ConfirmModal.vue';
   import FormModal from '&/FormModal.vue';
   import LoadingMessage from '&/LoadingMessage.vue';
+  import ListView from '&/ListView.vue';
+  import ListItem from '&/ListItem.vue';
+  import ListColumn from '&/ListColumn.vue';
   import Paginator from '&/Paginator.vue';
-  import SelectableContentBox from '&/SelectableContentBox.vue';
-  import SkeletonContentBoxes from '&/SkeletonContentBoxes.vue';
+  import SideDrawer from '&/SideDrawer.vue';
 
   // In-House Modules
   import Cumulonimbus from 'cumulonimbus-wrapper';
   import useBackWithFallback from '#/useBackWithFallback.js';
   import defaultErrorHandler from '#/defaultErrorHandler.js';
-  import infoIcon from '!/images/info.svg';
   import toDateString from '#/toDateString.js';
 
   // Store Modules
@@ -166,7 +177,6 @@
     user = userStore(),
     toast = toastStore(),
     backWithFallback = useBackWithFallback(),
-    selecting = ref(false),
     selected = ref<string[]>([]),
     confirmDeleteModal = ref<InstanceType<typeof ConfirmModal>>(),
     manageSessionModal = ref<InstanceType<typeof ConfirmModal>>(),
@@ -184,19 +194,24 @@
     }
   }
 
+  function toggleSelection(sessionId: string) {
+    if (selected.value.includes(sessionId)) {
+      selected.value = selected.value.filter((id) => id !== sessionId);
+    } else {
+      selected.value.push(sessionId);
+    }
+  }
+
+  async function selectAndAskDelete(sessionId: string) {
+    manageSessionModal.value!.show();
+    await sessions.getSession(sessionId + '');
+  }
+
   async function onSessionClick(
     session: Pick<Cumulonimbus.Data.Session, 'id' | 'name'>,
   ) {
-    if (selecting.value) {
-      if (selected.value.includes(session.id + '')) {
-        selected.value = selected.value.filter((id) => id !== session.id + '');
-      } else {
-        selected.value.push(session.id + '');
-      }
-    } else {
-      manageSessionModal.value!.show();
-      await sessions.getSession(session.id + '');
-    }
+    manageSessionModal.value!.show();
+    await sessions.getSession(session.id + '');
   }
 
   onMounted(initPage);
@@ -264,7 +279,6 @@
     if (!choice) {
       await confirmDeleteModal.value!.hide();
       selected.value = [];
-      selecting.value = false;
       return;
     }
     try {
@@ -274,7 +288,6 @@
           await user.logout();
         } else {
           selected.value = [];
-          selecting.value = false;
           toast.show(`Deleted ${status} sessions.`);
           await confirmDeleteModal.value!.hide();
           await fetchSessions();
@@ -285,16 +298,22 @@
       toast.clientError();
     }
   }
-
-  function cancelSelection() {
-    selecting.value = false;
-    selected.value = [];
-  }
 </script>
 
 <style scoped>
   .modal-content h2 {
     margin: 0 0 0.5rem 0;
     font-weight: bolder;
+  }
+
+  span.list-button.delete {
+    background-color: var(--look-dangerous-text);
+    mask: url('!/images/close.svg') center / contain no-repeat;
+  }
+
+  @media (max-width: 768px) {
+    :deep(.session-id) {
+      display: none;
+    }
   }
 </style>

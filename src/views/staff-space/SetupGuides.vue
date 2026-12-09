@@ -1,69 +1,83 @@
 <template>
-  <h1>Setup Guides</h1>
-  <h2>The available setup guides.</h2>
-  <div class="quick-action-buttons-container">
-    <BackButton fallback="/staff" />
-    <template v-if="!selecting">
-      <button @click="selecting = true" :disabled="instructions.loading">
-        Select...
-      </button>
-      <button
-        @click="createInstructionModal!.show()"
-        :disabled="instructions.loading"
-      >
-        Create Setup Guide
-      </button>
-    </template>
-    <template v-else>
-      <button @click="cancelSelection" :disabled="instructions.loading">
-        Cancel
-      </button>
-      <button
-        @click="bulkDeleteInstructionModal!.show()"
-        :disabled="instructions.loading"
-      >
-        Delete Selected
-      </button>
-    </template>
-  </div>
-  <Paginator
-    v-model="page"
-    :item-count="instructions.data?.count || 0"
-    @page-change="fetchInstructions"
-    :disabled="instructions.loading"
-  >
-    <template v-if="!instructions.loading">
-      <template v-if="!instructions.errored">
-        <div
-          class="content-box-container grow"
-          v-if="instructions.data && instructions.data.count > 0"
+  <div class="side-drawer-container">
+    <SideDrawer>
+      <div class="side-button-container">
+        <button
+          @click="createInstructionModal!.show()"
+          :disabled="instructions.loading"
         >
-          <SelectableContentBox
-            v-for="instruction in instructions.data.items"
-            :title="instruction.name"
-            :selecting="selecting"
-            :src="gearIcon"
-            theme-safe
-            :selected="selected.includes(instruction.name)"
-            @click="onInstructionClick(instruction)"
-          >
-            <p>{{ instruction.description }}</p>
-          </SelectableContentBox>
-        </div>
-        <div v-else class="no-content-container">
-          <h1>There are no instructions.</h1>
-          <h2>You should probably fix that.</h2>
-          <button @click="createInstructionModal!.show()">Create</button>
-        </div>
-      </template>
-      <div class="no-content-container" v-else>
-        <h1>Something went wrong.</h1>
-        <button @click="fetchInstructions">Retry</button>
+          Create Setup Guide
+        </button>
+        <button
+          class="dangerous"
+          @click="bulkDeleteInstructionModal!.show()"
+          v-if="selected.length > 0"
+        >
+          Delete Selected
+        </button>
       </div>
-    </template>
+    </SideDrawer>
+    <div class="side-drawer-companion-content">
+      <Paginator
+        v-model="page"
+        :item-count="instructions.data?.count || 0"
+        @page-change="fetchInstructions"
+        :disabled="instructions.loading"
+      >
+        <template v-if="!instructions.loading">
+          <template v-if="!instructions.errored">
+            <ListView
+              v-if="instructions.data && instructions.data.count > 0"
+              grow
+              padding
+            >
+              <ListItem
+                v-for="instruction in instructions.data.items"
+                :key="instruction.id"
+                :title="instruction.name"
+                @interact="
+                  () => router.push(`/staff/setup-guide?id=${instruction.id}`)
+                "
+              >
+                <ListColumn fit-content dont-pass-click>
+                  <Checkmark
+                    :checked="selected.includes(instruction.id)"
+                    @change="toggleSelection(instruction.id)"
+                  />
+                </ListColumn>
+                <ListColumn>
+                  {{ instruction.name }}
+                </ListColumn>
+                <ListColumn>
+                  {{ instruction.description }}
+                </ListColumn>
+                <ListColumn fit-content dont-pass-click>
+                  <div
+                    class="list-button-container"
+                    @click.stop="selectAndAskDelete(instruction.id)"
+                    tabindex="0"
+                  >
+                    <span class="list-button delete dangerous" />
+                  </div>
+                </ListColumn>
+              </ListItem>
+            </ListView>
+            <div v-else class="no-content-container">
+              <h1>There are no instructions.</h1>
+              <h2>You should probably fix that.</h2>
+              <button @click="createInstructionModal!.show()">Create</button>
+            </div>
+          </template>
+          <div class="no-content-container" v-else>
+            <h1>Something went wrong.</h1>
+            <button @click="fetchInstructions">Retry</button>
+          </div>
+        </template>
 
-    <SkeletonContentBoxes v-else />
-  </Paginator>
+        <LoadingMessage spinner v-else />
+      </Paginator>
+    </div>
+  </div>
   <ConfirmModal
     ref="bulkDeleteInstructionModal"
     @submit="bulkDeleteInstructions"
@@ -113,17 +127,18 @@
 
 <script lang="ts" setup>
   // Vue Components
-  import BackButton from '&/BackButton.vue';
+  import Checkmark from '&/Checkmark.vue';
   import ConfirmModal from '&/ConfirmModal.vue';
   import FormModal from '&/FormModal.vue';
+  import ListView from '&/ListView.vue';
+  import ListItem from '&/ListItem.vue';
+  import ListColumn from '&/ListColumn.vue';
   import LoadingMessage from '&/LoadingMessage.vue';
   import Paginator from '&/Paginator.vue';
-  import SelectableContentBox from '&/SelectableContentBox.vue';
-  import SkeletonContentBoxes from '&/SkeletonContentBoxes.vue';
+  import SideDrawer from '&/SideDrawer.vue';
 
   // In-House Modules
   import Cumulonimbus from 'cumulonimbus-wrapper';
-  import gearIcon from '!/images/gear.svg';
 
   // Store Modules
   import { instructionsStore } from '$/staff-space/instructions.js';
@@ -136,7 +151,6 @@
   const router = useRouter(),
     toast = toastStore(),
     instructions = instructionsStore(),
-    selecting = ref(false),
     selected = ref<string[]>([]),
     page = ref(0),
     manageInstructionModal = ref<InstanceType<typeof ConfirmModal>>(),
@@ -159,27 +173,19 @@
 
   onMounted(fetchInstructions);
 
-  function onInstructionClick(
-    instruction: Pick<
-      Cumulonimbus.Data.Instruction,
-      'id' | 'name' | 'description'
-    >,
-  ) {
-    if (selecting.value) {
-      if (selected.value.includes(instruction.name)) {
-        selected.value = selected.value.filter(
-          (name) => name !== instruction.name,
-        );
-      } else {
-        selected.value.push(instruction.name);
-      }
+  function toggleSelection(id: string) {
+    if (selected.value.includes(id)) {
+      selected.value = selected.value.filter((selectedId) => selectedId !== id);
     } else {
-      selectedInstruction.value = instruction as Pick<
-        Cumulonimbus.Data.Instruction,
-        'id' | 'name' | 'description'
-      >;
-      manageInstructionModal.value!.show();
+      selected.value.push(id);
     }
+  }
+
+  function selectAndAskDelete(id: string) {
+    if (!selected.value.includes(id)) {
+      selected.value = [id];
+    }
+    bulkDeleteInstructionModal.value!.show();
   }
 
   async function bulkDeleteInstructions(choice: boolean) {
@@ -192,7 +198,6 @@
       if (result) {
         toast.show(`Deleted ${result} instruction${result === 1 ? '' : 's'}.`);
         selected.value = [];
-        selecting.value = false;
         fetchInstructions();
       }
     } catch (e) {
@@ -229,10 +234,5 @@
       console.error(e);
       toast.clientError();
     }
-  }
-
-  function cancelSelection() {
-    selecting.value = false;
-    selected.value = [];
   }
 </script>

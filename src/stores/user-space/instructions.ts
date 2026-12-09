@@ -4,7 +4,6 @@ import defaultErrorHandler from '#/defaultErrorHandler.js';
 
 // Other Store Modules
 import { displayPrefStore } from '../displayPref.js';
-import { toastStore } from '../toast.js';
 import { userStore } from '../user.js';
 
 // External Modules
@@ -16,7 +15,6 @@ import { useRouter } from 'vue-router';
 export const instructionsStore = defineStore('user-space-instructions', () => {
   const user = userStore();
   const displayPref = displayPrefStore();
-  const toast = toastStore();
   const router = useRouter();
   const loading = ref(false);
   const data = ref<Cumulonimbus.Data.List<

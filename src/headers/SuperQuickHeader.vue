@@ -1,12 +1,18 @@
 <template>
   <QuickHeader>
     <template #title>{{ route.meta.header!.title }}</template>
-    <template #subtitle>{{ route.meta.header!.subtitle }}</template>
+    <template #subtitle v-if="route.meta.header?.subtitle">
+      {{ route.meta.header.subtitle }}
+    </template>
+    <template v-if="route.meta.header?.backButton" #extra>
+      <BackButton :fallback="route.meta.header.backButton" />
+    </template>
   </QuickHeader>
 </template>
 
 <script setup lang="ts">
   // Vue Components
+  import BackButton from '&/BackButton.vue';
   import QuickHeader from '&/QuickHeader.vue';
 
   // In-House Modules

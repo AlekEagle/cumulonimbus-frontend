@@ -2,7 +2,6 @@
   <div class="side-drawer-container">
     <SideDrawer>
       <div class="side-button-container">
-        <BackButton fallback="/dashboard/account" />
         <button
           title="Enroll a new second factor for authentication!"
           @click="registerNewSecondFactorModal?.show()"
@@ -17,6 +16,7 @@
           Regenerate Backup Codes
         </button>
         <button
+          class="dangerous"
           @click="confirmDeleteMultipleModal!.show()"
           title="Delete selected second factors."
           v-if="selected.length > 0"
@@ -24,6 +24,7 @@
           Delete Selected
         </button>
         <button
+          class="dangerous"
           @click="deleteAllSecondFactorsModal?.show()"
           title="Delete all your second factors."
           v-if="secondFactors.data ? secondFactors.data.count > 0 : false"
@@ -33,7 +34,6 @@
       </div>
     </SideDrawer>
     <div class="side-drawer-companion-content">
-      <h2>Your Second Factors</h2>
       <Paginator
         v-model="page"
         @page-change="fetchSecondFactors"
@@ -42,17 +42,21 @@
       >
         <template v-if="!secondFactors.loading">
           <template v-if="!secondFactors.errored">
-            <ListView v-if="secondFactors.data && secondFactors.data.count > 0">
+            <ListView
+              v-if="secondFactors.data && secondFactors.data.count > 0"
+              grow
+              padding
+            >
               <ListItem
                 v-for="factor in secondFactors.data.items"
                 :key="factor.id"
                 :title="factor.name"
-                @click="onSecondFactorClick(factor)"
+                @interact="onSecondFactorClick(factor)"
               >
                 <ListColumn fit-content dont-pass-click>
                   <Checkmark
-                    :checked="selected.includes(factor.id + '')"
-                    @change="toggleSelection(factor.id + '')"
+                    :checked="selected.includes(factor.id)"
+                    @change="toggleSelection(factor.id)"
                   />
                 </ListColumn>
                 <ListColumn class="factor-name">{{ factor.name }}</ListColumn>
@@ -61,9 +65,12 @@
                 </ListColumn>
                 <ListColumn fit-content dont-pass-click>
                   <span
-                    class="list-button delete"
+                    class="list-button-container"
                     @click.stop="selectAndAskDelete(factor.id)"
-                  />
+                    tabindex="0"
+                  >
+                    <span class="list-button delete dangerous" />
+                  </span>
                 </ListColumn>
               </ListItem>
             </ListView>
@@ -338,17 +345,13 @@
 
 <script lang="ts" setup>
   // Vue Components
-  import BackButton from '&/BackButton.vue';
   import Checkmark from '&/Checkmark.vue';
   import Code from '&/Code.vue';
-  import ContentBox from '&/ContentBox.vue';
   import ListColumn from '&/ListColumn.vue';
   import ListItem from '&/ListItem.vue';
   import ListView from '&/ListView.vue';
   import Paginator from '&/Paginator.vue';
-  import SelectableContentBox from '&/SelectableContentBox.vue';
   import SideDrawer from '&/SideDrawer.vue';
-  import SkeletonContentBoxes from '&/SkeletonContentBoxes.vue';
   import ConfirmModal from '&/ConfirmModal.vue';
   import FormModal from '&/FormModal.vue';
   import LoadingMessage from '&/LoadingMessage.vue';
@@ -356,8 +359,6 @@
 
   // In-House Modules
   import Cumulonimbus from 'cumulonimbus-wrapper';
-  import infoIcon from '!/images/info.svg';
-  import plusIcon from '!/images/plus.svg';
   import toDateString from '#/toDateString.js';
   import { useFuzzyTimeString } from '#/time.js';
 
@@ -418,6 +419,11 @@
     }
   }
 
+  onMounted(() => {
+    if (!secondFactors.data || page.value !== secondFactors.page)
+      fetchSecondFactors();
+  });
+
   function toggleSelection(secondFactorId: string) {
     if (selected.value.includes(secondFactorId)) {
       selected.value = selected.value.filter((id) => id !== secondFactorId);
@@ -442,8 +448,6 @@
 
     manageSecondFactorModal.value?.show();
   }
-
-  onMounted(fetchSecondFactors);
 
   async function deleteSecondFactor({ password }: { password: string }) {
     try {
@@ -669,69 +673,8 @@
 </script>
 
 <style scoped>
-  .side-drawer-container {
-    display: flex;
-    min-height: 60vh;
-  }
-
-  .side-drawer-companion-content {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-start;
-    flex: 1;
-    min-height: 0;
-    padding: 1rem 4rem;
-    text-align: center;
-  }
-
-  @media (max-width: 768px) {
-    .side-drawer-companion-content {
-      padding: 1rem 1rem;
-    }
-  }
-
-  .side-button-container {
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-start;
-    padding: 1rem;
-    gap: 1rem;
-    width: stretch;
-  }
-
-  .side-button-container > a,
-  .side-button-container > button,
-  .side-button-container > a :deep(button) {
-    width: stretch;
-  }
-
-  :deep(.list-view) {
-    width: stretch;
-  }
-
-  :deep(.list-item) {
-    cursor: pointer;
-    overflow: hidden;
-    transition: background var(--theme-switch-time) ease;
-  }
-
-  :deep(.list-item:hover),
-  :deep(.list-item:focus-visible) {
-    background: var(--look-page-card);
-  }
-
   :deep(.factor-name) {
     min-width: 0;
-  }
-
-  span.list-button {
-    display: inline-block;
-    width: 24px;
-    height: 24px;
-    background-color: var(--look-page-text);
-    transition: background-color var(--theme-switch-time) ease;
-    cursor: pointer;
   }
 
   span.list-button.delete {
@@ -739,7 +682,7 @@
     mask: url('!/images/close.svg') center / contain no-repeat;
   }
 
-  @media (max-width: 32rem) {
+  @media (max-width: 768px) {
     :deep(.factor-id) {
       display: none;
     }

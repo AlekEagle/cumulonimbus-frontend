@@ -12,6 +12,8 @@
     "esModuleInterop": true,
     "lib": ["ES2023", "DOM"],
     "skipLibCheck": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
     "paths": {
       "@/*": ["./src/*"],
       "&/*": ["./src/components/*"],

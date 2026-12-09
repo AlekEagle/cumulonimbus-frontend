@@ -21,7 +21,10 @@ export const cumulonimbusOptions: Cumulonimbus.ClientOptions = {
 interface User {
   session: Cumulonimbus.Data.Session;
   user: Cumulonimbus.Data.User;
+  asOf: string | null;
 }
+
+const staleAccountAge = 1e3 * 60 * 60; // 1 hour in milliseconds
 
 // Store Definition
 export const userStore = defineStore('user', () => {
@@ -202,10 +205,9 @@ export const userStore = defineStore('user', () => {
       );
       // Get the session and user information.
       account.value = {
-        session: {
-          ...(await client.value.getSelfSession()).result,
-        },
+        session: (await client.value.getSelfSession()).result,
         user: (await client.value.getSelf()).result,
+        asOf: new Date().toISOString(),
       };
       // Add the account to the account switcher.
       // Use the username value from the account information, as the provided username may be different (incorrect capitalization, etc).
@@ -240,10 +242,9 @@ export const userStore = defineStore('user', () => {
             );
             // Get the session and user information.
             account.value = {
-              session: {
-                ...(await client.value.getSelfSession()).result,
-              },
+              session: (await client.value.getSelfSession()).result,
               user: (await client.value.getSelf()).result,
+              asOf: new Date().toISOString(),
             };
             // Add the account to the account switcher.
             // Use the username value from the account information, as the provided username may be different (incorrect capitalization, etc).
@@ -324,10 +325,9 @@ export const userStore = defineStore('user', () => {
       );
       // Get the session and user information.
       account.value = {
-        session: {
-          ...(await client.value.getSelfSession()).result,
-        },
+        session: (await client.value.getSelfSession()).result,
         user: (await client.value.getSelf()).result,
+        asOf: new Date().toISOString(),
       };
       // Add the account to the account switcher.
       // Use the username value from the account information, as the provided username may be different (incorrect capitalization, etc).
@@ -444,7 +444,15 @@ export const userStore = defineStore('user', () => {
       }
       // Create a new client with the stored session information.
       client.value = new Cumulonimbus(token.value, cumulonimbusOptions);
-      await refetch(false);
+      // Fetch fresh account information if the current data is stale.
+      if (
+        account.value &&
+        ((account.value.asOf &&
+          Date.now() - new Date(account.value.asOf).getTime() >
+            staleAccountAge) ||
+          !account.value.asOf) // Assume stale if not present
+      )
+        await refetch(false);
       // If nothing went wrong:
       // Return true to signify success.
       return true;
@@ -503,10 +511,9 @@ export const userStore = defineStore('user', () => {
     // Try to restore account and session information.
     try {
       account.value = {
-        session: {
-          ...(await client.value.getSelfSession()).result,
-        },
+        session: (await client.value.getSelfSession()).result,
         user: (await client.value.getSelf()).result,
+        asOf: new Date().toISOString(),
       };
       // Set the selected user to the current account's username.
       selectedUser.value = account.value.user.username;
@@ -1136,21 +1143,22 @@ export const userStore = defineStore('user', () => {
     }
   }
 
-  // Manually refetch account and session data.
+  // Manually refetch account data
+  // session data doesn't change unless the session expires
+  // but we fetch it on a login so we won't here.
   async function refetch(
     handleInvalidSession: boolean = true,
   ): Promise<boolean> {
+    // It's safe to assume they don't have an active session to refetch with if there is no account object.
+    if (!account.value) return false;
     // Set the loading state.
     loading.value = true;
     // Try to refetch.
     try {
-      // Refetch the account and session data.
-      account.value = {
-        user: (await client.value!.getSelf()).result,
-        session: {
-          ...(await client.value!.getSelfSession()).result,
-        },
-      };
+      // Refetch the account data.
+      account.value.user = (await client.value!.getSelf()).result;
+      account.value.asOf = new Date().toISOString();
+
       // If nothing went wrong:
       // Return true to signify success.
       return true;

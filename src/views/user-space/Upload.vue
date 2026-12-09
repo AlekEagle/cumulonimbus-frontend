@@ -329,5 +329,7 @@
 
   .upload-buttons-container a button {
     width: stretch;
+    width: -moz-available;
+    width: -webkit-fill-available;
   }
 </style>

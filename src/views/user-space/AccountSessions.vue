@@ -2,17 +2,19 @@
   <div class="side-drawer-container">
     <SideDrawer>
       <div class="side-button-container">
-        <BackButton fallback="/dashboard/account" />
         <button @click="registerSessionModal?.show()">
           Create Scoped Session
         </button>
-        <button @click="confirmDeleteModal?.show()" v-if="selected.length > 0">
+        <button
+          class="dangerous"
+          @click="confirmDeleteModal?.show()"
+          v-if="selected.length > 0"
+        >
           Delete Selected
         </button>
       </div>
     </SideDrawer>
     <div class="side-drawer-companion-content">
-      <h2>Your Active Sessions</h2>
       <Paginator
         v-model="page"
         @page-change="fetchSessions"
@@ -21,7 +23,11 @@
       >
         <template v-if="!sessions.loading">
           <template v-if="!sessions.errored">
-            <ListView v-if="sessions.data && sessions.data.count > 0">
+            <ListView
+              v-if="sessions.data && sessions.data.count > 0"
+              grow
+              padding
+            >
               <ListItem
                 v-for="session in sessions.data.items"
                 :key="session.id"
@@ -44,14 +50,17 @@
                   ]"
                   >{{ session.name }}</ListColumn
                 >
-                <ListColumn no-wrap class="session-id">
+                <ListColumn no-wrap no-ellipsis class="session-id">
                   <Code inline :raw-text="session.id" />
                 </ListColumn>
                 <ListColumn fit-content dont-pass-click>
                   <span
-                    class="list-button delete"
+                    class="list-button-container"
                     @click.stop="selectAndAskDelete(session.id)"
-                  />
+                    tabindex="0"
+                  >
+                    <span class="list-button delete dangerous" />
+                  </span>
                 </ListColumn>
               </ListItem>
             </ListView>
@@ -487,7 +496,6 @@
 
 <script lang="ts" setup>
   // Vue Components
-  import BackButton from '&/BackButton.vue';
   import Checkmark from '&/Checkmark.vue';
   import Code from '&/Code.vue';
   import ConfirmModal from '&/ConfirmModal.vue';
@@ -498,16 +506,13 @@
   import ListItem from '&/ListItem.vue';
   import ListColumn from '&/ListColumn.vue';
   import Paginator from '&/Paginator.vue';
-  import SelectableContentBox from '&/SelectableContentBox.vue';
   import SideDrawer from '&/SideDrawer.vue';
-  import SkeletonContentBoxes from '&/SkeletonContentBoxes.vue';
   import Switch from '&/Switch.vue';
   import Separator from '&/Separator.vue';
   import Modal from '&/Modal.vue';
 
   // In-House Modules
   import Cumulonimbus from 'cumulonimbus-wrapper';
-  import infoIcon from '!/images/info.svg';
   import toDateString from '#/toDateString.js';
   import { useFuzzyTimeString } from '#/time.js';
   import toLogin from '#/toLogin.js';
@@ -582,6 +587,10 @@
     }
   }
 
+  onMounted(() => {
+    if (!sessions.data || page.value !== sessions.page) fetchSessions();
+  });
+
   function toggleSelection(sessionId: string) {
     if (selected.value.includes(sessionId)) {
       selected.value = selected.value.filter((id) => id !== sessionId);
@@ -610,8 +619,6 @@
       manageSessionModal.value!.hide();
     }
   }
-
-  onMounted(fetchSessions);
 
   async function onManageSessionChoice(choice: boolean) {
     if (choice) {
@@ -796,58 +803,6 @@
     margin-left: 6rem;
   }
 
-  .side-drawer-container {
-    display: flex;
-    min-height: 60vh;
-  }
-
-  .side-drawer-companion-content {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-start;
-    flex: 1;
-    min-height: 0;
-    padding: 1rem 4rem;
-    text-align: center;
-  }
-
-  @media (max-width: 768px) {
-    .side-drawer-companion-content {
-      padding: 1rem 1rem;
-    }
-  }
-
-  .side-button-container {
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-start;
-    padding: 1rem;
-    gap: 1rem;
-    width: stretch;
-  }
-
-  .side-button-container > a,
-  .side-button-container > button,
-  .side-button-container > a :deep(button) {
-    width: stretch;
-  }
-
-  :deep(.list-view) {
-    width: stretch;
-  }
-
-  :deep(.list-item) {
-    cursor: pointer;
-    overflow: hidden;
-    transition: background var(--theme-switch-time) ease;
-  }
-
-  :deep(.list-item:hover),
-  :deep(.list-item:focus-visible) {
-    background: var(--look-page-card);
-  }
-
   :deep(.session-name) {
     min-width: 0;
   }
@@ -856,21 +811,12 @@
     font-weight: bold;
   }
 
-  span.list-button {
-    display: inline-block;
-    width: 24px;
-    height: 24px;
-    background-color: var(--look-page-text);
-    transition: background-color var(--theme-switch-time) ease;
-    cursor: pointer;
-  }
-
   span.list-button.delete {
     background-color: var(--look-dangerous-text);
     mask: url('!/images/close.svg') center / contain no-repeat;
   }
 
-  @media (max-width: 32rem) {
+  @media (max-width: 768px) {
     :deep(.session-id) {
       display: none;
     }

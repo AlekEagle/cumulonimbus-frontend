@@ -63,7 +63,7 @@ const SWRegistrationManager: Plugin<[swRegistrationManagerOptions] | []> = {
       this: ServiceWorkerContainer,
       event: MessageEvent,
     ): Promise<void> {
-      const { type, data } = event.data;
+      const { type } = event.data;
       switch (type) {
         case 'update-complete':
           toast.updateComplete();

@@ -26,7 +26,7 @@
   import { toastStore } from '$/toast.js';
 
   // External Modules
-  import { ref, onMounted } from 'vue';
+  import { ref } from 'vue';
 
   const toast = toastStore(),
     lolTheSecondChecked = ref(false),

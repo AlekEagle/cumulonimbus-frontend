@@ -5,6 +5,7 @@
       {
         'fit-content': props.fitContent,
         'no-wrap': props.noWrap,
+        'no-ellipsis': props.noEllipsis,
       },
     ]"
     @click="handlePassthrough"
@@ -30,6 +31,7 @@
     fitContent?: boolean;
     noWrap?: boolean;
     dontPassClick?: boolean;
+    noEllipsis?: boolean;
   }>();
 
   function handlePassthrough(event: MouseEvent) {
@@ -56,5 +58,35 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .list-column.no-ellipsis {
+    text-overflow: initial;
+  }
+</style>
+
+<style>
+  .list-button-container:hover,
+  .list-button-container:focus-within {
+    filter: drop-shadow(0 0 5px var(--look-page-text));
+  }
+
+  .list-button-container:has(span.list-button.dangerous):hover,
+  .list-button-container:has(span.list-button.dangerous):focus-within {
+    filter: drop-shadow(0 0 5px var(--look-dangerous-text));
+  }
+
+  .list-column .list-button-container {
+    display: inline-flex;
+    transition: filter var(--theme-switch-time) ease;
+  }
+
+  .list-column span.list-button {
+    display: inline-block;
+    width: 24px;
+    height: 24px;
+    background-color: var(--look-page-text);
+    transition: background-color var(--theme-switch-time) ease;
+    cursor: pointer;
   }
 </style>
