@@ -2,13 +2,20 @@
   <div class="side-drawer-container">
     <SideDrawer>
       <div class="side-button-container">
-        <BackButton fallback="/dashboard/files" />
+        <a :href="fileUrl" @click.prevent="openInNewTab">
+          <button
+            title="Open it in a new tab!"
+            :disabled="file.loading || file.errored"
+          >
+            Open
+          </button>
+        </a>
         <button
-          title="Open it in a new tab!"
-          @click="openInNewTab"
+          title="Share"
+          @click="onShare"
           :disabled="file.loading || file.errored"
         >
-          Open
+          Share
         </button>
         <button
           title="Download the file!"
@@ -18,6 +25,7 @@
           Download
         </button>
         <button
+          class="dangerous"
           title="Delete the file permanently."
           @click="deleteFileModal!.show()"
           :disabled="file.loading || file.errored"
@@ -27,43 +35,62 @@
       </div>
     </SideDrawer>
     <div class="side-drawer-companion-content">
-      <h2>File Info</h2>
       <template v-if="!file.loading">
         <template v-if="!file.errored">
           <template v-if="file.data">
             <div class="container-container">
-              <div class="file-info-container">
-                <div class="file-info-line">
-                  <span>Filename:</span>
-                  <div class="file-info-line-inner">
+              <InfoBoxView>
+                <InfoBoxLine label="Filename:">
+                  <template #buttons>
                     <button
                       aria-label="Edit Filename"
                       @click="renameFileModal!.show()"
                     >
                       rename
                     </button>
-                    <span v-text="filename" />
-                  </div>
-                </div>
-                <div class="file-info-line">
-                  <span>File ID:</span>
-                  <div class="file-info-line-inner">
+                  </template>
+                  <template #default>
+                    <Code inline :raw-text="filename" />
+                  </template>
+                </InfoBoxLine>
+                <InfoBoxLine label="File ID:">
+                  <template #buttons>
                     <button
                       aria-label="Edit the file's extension"
                       @click="editFileExtensionModal!.show()"
                     >
                       edit extension
                     </button>
+                  </template>
+                  <template #default>
                     <Code inline :raw-text="file.data!.id" />
-                  </div>
-                </div>
-                <div class="file-info-line">
-                  <span>File Size:</span>
-                  <div class="file-info-line-inner">
+                  </template>
+                </InfoBoxLine>
+                <InfoBoxLine label="File Size:">
+                  <template #default>
                     <Code inline :raw-text="size(file.data!.size)" />
-                  </div>
-                </div>
-              </div>
+                  </template>
+                </InfoBoxLine>
+                <InfoBoxLine label="Uploaded:">
+                  <template #default>
+                    <Code
+                      inline
+                      :raw-text="toDateString(new Date(file.data!.createdAt))"
+                    />
+                  </template>
+                </InfoBoxLine>
+                <InfoBoxLine
+                  v-if="file.data!.createdAt !== file.data!.updatedAt"
+                  label="Last Modified:"
+                >
+                  <template #default>
+                    <Code
+                      inline
+                      :raw-text="toDateString(new Date(file.data!.updatedAt))"
+                    />
+                  </template>
+                </InfoBoxLine>
+              </InfoBoxView>
             </div>
           </template>
           <LoadingMessage spinner v-else />
@@ -153,11 +180,12 @@
 
 <script lang="ts" setup>
   // Vue Components
-  import BackButton from '&/BackButton.vue';
   import Code from '&/Code.vue';
   import ConfirmModal from '&/ConfirmModal.vue';
   import FormModal from '&/FormModal.vue';
   import FullscreenLoadingMessage from '&/FullscreenLoadingMessage.vue';
+  import InfoBoxLine from '&/InfoBoxLine.vue';
+  import InfoBoxView from '&/InfoBoxView.vue';
   import LoadingMessage from '&/LoadingMessage.vue';
   import ProgressBar from '&/ProgressBar.vue';
   import SideDrawer from '&/SideDrawer.vue';
@@ -208,7 +236,7 @@
       ref<InstanceType<typeof FullscreenLoadingMessage>>(),
     progress = ref(0),
     extensionInput = ref<HTMLInputElement>(),
-    { isSupported: clipboardIsSupported, copy, copied } = useClipboard(),
+    { isSupported: clipboardIsSupported, copy } = useClipboard(),
     { share, isSupported: shareIsSupported } = useShare();
 
   async function fetchFile() {
@@ -229,6 +257,7 @@
   onMounted(fetchFile);
 
   function openInNewTab() {
+    if (file.loading || file.errored) return;
     if (file.data) {
       window.open(`${__CDN_BASE_URL__}/${file.data.id}`, '_blank');
     }
@@ -354,43 +383,6 @@
 </script>
 
 <style scoped>
-  .side-drawer-container {
-    display: flex;
-    min-height: 60vh;
-  }
-
-  .side-drawer-companion-content {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-start;
-    flex: 1;
-    min-height: 0;
-    padding: 1rem 4rem;
-    text-align: center;
-  }
-
-  .side-button-container {
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-start;
-    padding: 1rem;
-    gap: 1rem;
-    width: stretch;
-  }
-
-  .side-button-container > a,
-  .side-button-container > button,
-  .side-button-container > a :deep(button) {
-    width: stretch;
-  }
-
-  @media (max-width: 768px) {
-    .side-drawer-companion-content {
-      padding: 1rem 0;
-    }
-  }
-
   .container-container {
     display: flex;
     flex-direction: column;
@@ -417,9 +409,12 @@
     align-items: center;
     margin-bottom: 1rem;
     width: stretch;
+    width: -moz-available;
+    width: -webkit-fill-available;
   }
 
   .file-info-line span {
+    white-space: nowrap;
     font-weight: bold;
     font-size: 1.25rem;
     color: var(--look-page-text);

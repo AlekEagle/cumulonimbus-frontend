@@ -1,7 +1,5 @@
 <template>
-  <h1>Kill Switches</h1>
-  <h2>Global feature kill switches and their current status.</h2>
-  <div class="quick-action-buttons-container">
+  <div class="header-container">
     <BackButton fallback="/staff" />
     <button @click="restoreModal?.show()">Restore Endpoints</button>
   </div>
@@ -33,14 +31,21 @@
     @submit="commitKillSwitchToggle"
     @cancel="cancelKillSwitchToggle"
   >
-    {{ selectedKillSwitch?.state ? 'Enabling' : 'Disabling' }}
-    <code v-text="selectedKillSwitch?.name" /> will
-    {{ selectedKillSwitch?.state ? 'ENABLE' : 'DISABLE' }} all endpoints guarded
-    by it for standard users.
+    <p>
+      {{ selectedKillSwitch?.state ? 'Enabling' : 'Disabling' }}
+      <Code :raw-text="selectedKillSwitch?.name" inline /> will
+      {{ selectedKillSwitch?.state ? 'ENABLE' : 'DISABLE' }} all endpoints
+      guarded by it for standard users.
+    </p>
     <br />
-    <br />
-    Please enter your password to confirm this action.
-    <br />
+    <p> Please enter your password to confirm this action. </p>
+    <input
+      hidden
+      type="text"
+      autocomplete="username"
+      disabled
+      :value="user.account?.user.username"
+    />
     <input
       type="password"
       placeholder="Your Password"
@@ -56,11 +61,16 @@
     :disabled="killSwitches.loading"
     @submit="disableAllKillSwitches"
   >
-    Are you sure you want to restore all endpoints?
+    <p> Are you sure you want to restore all endpoints? </p>
     <br />
-    <br />
-    Please enter your password to confirm this action.
-    <br />
+    <p> Please enter your password to confirm this action. </p>
+    <input
+      hidden
+      type="text"
+      autocomplete="username"
+      disabled
+      :value="user.account?.user.username"
+    />
     <input
       type="password"
       placeholder="Your Password"
@@ -75,6 +85,7 @@
 <script lang="ts" setup>
   // Vue Components
   import BackButton from '&/BackButton.vue';
+  import Code from '&/Code.vue';
   import FormModal from '&/FormModal.vue';
   import LoadingMessage from '&/LoadingMessage.vue';
   import Switch from '&/Switch.vue';
@@ -84,6 +95,7 @@
   import Cumulonimbus from 'cumulonimbus-wrapper';
 
   // Store Modules
+  import { userStore } from '$/user.js';
   import { killSwitchesStore } from '$/staff-space/killswitches.js';
   import { toastStore } from '$/toast.js';
 
@@ -92,6 +104,7 @@
 
   const killSwitches = killSwitchesStore(),
     toast = toastStore(),
+    user = userStore(),
     selectedKillSwitch = ref<Cumulonimbus.Data.KillSwitch | null>(null),
     cancelDeferFunc = ref<() => void>(),
     formModal = ref<InstanceType<typeof FormModal>>(),
@@ -188,5 +201,16 @@
 
   .switch-container:last-child {
     border-bottom-width: 0;
+  }
+
+  .header-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .header-container button {
+    margin: 0;
   }
 </style>

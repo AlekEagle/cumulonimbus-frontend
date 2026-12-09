@@ -1,10 +1,9 @@
 <template>
-  <span class="progress-indicator">{{ props.progress.toFixed(0) }}%</span>
+  <span :class="['progress-indicator', { 'no-indicator': props.noIndicator }]"
+    >{{ props.progress.toFixed(decimalPlaces) }}%</span
+  >
   <div class="progress-bar-container">
-    <div
-      :class="{ 'progress-bar': true, 'empty': props.progress === 0 }"
-      :style="{ width: `calc(${props.progress}% - 6px)` }"
-    />
+    <div :class="['progress-bar', { empty: props.progress === 0 }]" />
   </div>
 </template>
 
@@ -19,11 +18,16 @@
   // No Store Modules to import here.
 
   // External Modules
-  // No External Modules to import here.
+  import { computed } from 'vue';
 
   const props = defineProps<{
     progress: number;
+    noIndicator?: boolean;
+    decimalPlaces?: number | string;
   }>();
+
+  const decimalPlaces = computed(() => Number(props.decimalPlaces ?? 0)),
+    progressPercentage = computed(() => `${props.progress}%`);
 </script>
 
 <style scoped>
@@ -37,6 +41,10 @@
     color: var(--look-page-text);
   }
 
+  .progress-indicator.no-indicator {
+    display: none;
+  }
+
   .progress-bar-container {
     width: 50vw;
     height: 1rem;
@@ -48,6 +56,7 @@
   }
 
   .progress-bar {
+    width: calc(v-bind('progressPercentage') - 6px);
     margin: 3px 0 0 3px;
     height: calc(100% - 6px);
     background: linear-gradient(

@@ -1,59 +1,68 @@
 <template>
-  <div class="content-box-container">
-    <ContentBox title="Display basic modal" @click="basicModal!.show()">
-      Display basic modal
-    </ContentBox>
-    <Modal ref="basicModal" title="I am a basic modal">
-      I do basic things.
-      <template #footer>
-        <button @click="basicModal!.hide()">Close</button>
-      </template>
-    </Modal>
-    <ContentBox
-      title="Display basic dismissible modal"
-      @click="basicDismissibleModal!.show()"
-    >
-      Display basic dismissible modal
-    </ContentBox>
-    <Modal
-      ref="basicDismissibleModal"
-      title="I am a basic dismissible modal"
-      dismissible
-      @close="toast.show('basic dismissible modal closed non-programmatically')"
-    >
-      I do basic things.
-      <template #footer>
-        <button @click="basicDismissibleModal!.hide()">
-          Close without event
-        </button>
-      </template>
-    </Modal>
-    <ContentBox title="Display confirm modal" @click="confirmModal!.show()">
-      Display confirm modal
-    </ContentBox>
-    <ConfirmModal
-      ref="confirmModal"
-      title="I am a confirm modal"
-      @submit="
-        (choice: boolean) => {
-          toast.show(`you do${choice ? '' : 'n\'t'} like men`);
-        }
-      "
-      close-on-submit
-      deny-button="No"
-      confirm-button="Yes"
-    >
-      do you like men?
-    </ConfirmModal>
-    <ContentBox title="Display danii's dumb modal" @click="meow!.show()">
-      Display danii's dumb modal
-    </ContentBox>
-    <ConfirmModal
-      ref="meow"
-      title="Meow mroaw mrow meow nyah meow meoow mrowwww mmrrppurrr mrap."
-      @submit="meowMeow"
-      close-on-submit
-    >
+  <div class="content">
+    <nav aria-label="Modals">
+      <button @click="basicModal!.show()">
+        Display basic modal
+      </button>
+      <button @click="basicDismissibleModal!.show()">
+        Display basic dismissible modal
+      </button>
+      <button @click="confirmModal!.show()">
+        Display confirm modal
+      </button>
+      <button @click="meow!.show()">
+        Display danii's dumb modal
+      </button>
+      <button @click="formModal!.show()">
+        Display form modal
+      </button>
+      <button @click="domainModal!.show()">
+        Display domain modal
+      </button>
+      <button @click="fullscreenLoadingMessageModal!.show()">
+        Display Fullscreen Loading Message Modal
+      </button>
+    </nav>
+  </div>
+  <Modal ref="basicModal" title="I am a basic modal">
+    I do basic things.
+    <template #footer>
+      <button @click="basicModal!.hide()">Close</button>
+    </template>
+  </Modal>
+  <Modal
+    ref="basicDismissibleModal"
+    title="I am a basic dismissible modal"
+    dismissible
+    @close="toast.show('basic dismissible modal closed non-programmatically')"
+  >
+    I do basic things.
+    <template #footer>
+      <button @click="basicDismissibleModal!.hide()">
+        Close without event
+      </button>
+    </template>
+  </Modal>
+  <ConfirmModal
+    ref="confirmModal"
+    title="I am a confirm modal"
+    @submit="
+      (choice: boolean) => {
+        toast.show(`you do${choice ? '' : 'n\'t'} like men`);
+      }
+    "
+    close-on-submit
+    deny-button="No"
+    confirm-button="Yes"
+  >
+    do you like men?
+  </ConfirmModal>
+  <ConfirmModal
+    ref="meow"
+    title="Meow mroaw mrow meow nyah meow meoow mrowwww mmrrppurrr mrap."
+    @submit="meowMeow"
+    close-on-submit
+  >
       Meow mroaw mrow meow nyah meow meoow mrowwww mmrrppurrr mrap Meow mroaw
       mrow meow nyah meow meoow mrowwww mmrrppurrr mrap Meow mroaw mrow meow
       nyah meow meoow mrowwww mmrrppurrr mrap Meow mroaw mrow meow nyah meow
@@ -93,9 +102,6 @@
       mroaw mrow meow nyah meow meoow mrowwww mmrrppurrr mrap Meow mroaw mrow
       meow nyah meow meoow mrowwww mmrrppurrr mrap
     </ConfirmModal>
-    <ContentBox title="Display form modal" @click="formModal!.show()">
-      Display form modal
-    </ContentBox>
     <FormModal
       ref="formModal"
       title="I am a form modal"
@@ -150,20 +156,11 @@
       <Switch name="switch">Switch</Switch>
       <Checkmark name="checkmark">Checkmark</Checkmark>
     </FormModal>
-    <ContentBox title="Display domain modal" @click="domainModal!.show()">
-      Display domain modal
-    </ContentBox>
     <DomainModal
       ref="domainModal"
       @submit="(data: any) => toast.show(JSON.stringify(data))"
       @cancel="toast.show('cancelled domain modal')"
     />
-    <ContentBox
-      title="Display Fullscreen Loading Message Modal"
-      @click="fullscreenLoadingMessageModal!.show()"
-    >
-      Display Fullscreen Loading Message Modal
-    </ContentBox>
     <ConfirmModal
       ref="fullscreenLoadingMessageModal"
       title="Fullscreen Loading Message Modal"
@@ -172,7 +169,6 @@
       I am a modal that will display a fullscreen loading message when
       confirmed.
     </ConfirmModal>
-  </div>
   <FullscreenLoadingMessage ref="fullscreenLoadingMessage" />
 </template>
 
@@ -180,7 +176,6 @@
   // Vue Components
   import Checkmark from '&/Checkmark.vue';
   import ConfirmModal from '&/ConfirmModal.vue';
-  import ContentBox from '&/ContentBox.vue';
   import DomainModal from '&/DomainModal.vue';
   import FormModal from '&/FormModal.vue';
   import FullscreenLoadingMessage from '&/FullscreenLoadingMessage.vue';
@@ -254,3 +249,18 @@
     }
   }
 </script>
+
+<style scoped>
+  .content {
+    padding-block: clamp(2rem, 5vw, 4rem) clamp(3.5rem, 8vw, 6.5rem);
+    color: var(--look-page-text);
+    transition: color var(--theme-switch-time) ease;
+  }
+
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.75rem;
+    margin: 1.5rem 0 2.5rem;
+  }
+</style>

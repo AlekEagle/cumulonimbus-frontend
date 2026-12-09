@@ -11,6 +11,10 @@
             <input
               name="subdomain"
               type="text"
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="none"
+              spellcheck="false"
               placeholder="Subdomain"
               maxlength="63"
               ref="subdomainInput"
@@ -196,7 +200,7 @@
     document.documentElement.style.setProperty('--domain-width', width);
   }
 
-  // FIXME: What if Neal deGrasse Tyson had a low taper fade?
+  /* // FIXME: What if Neal deGrasse Tyson had a low taper fade?
   function unsetSubdomainWidth() {
     document.documentElement.style.removeProperty('--subdomain-width');
   }
@@ -204,7 +208,7 @@
   // TODO: What if Gordon Freeman had a low taper fade?
   function unsetDomainWidth() {
     document.documentElement.style.removeProperty('--domain-width');
-  }
+  } */
 
   function setCursorPos(
     e: HTMLInputElement | HTMLTextAreaElement,
@@ -279,10 +283,12 @@
     text-align: right;
     border: none;
     background-color: transparent;
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
   }
 
-  .subdomain-container input:focus,
-  .subdomain-container input:hover {
+  .subdomain-container input[type='text']:hover:enabled,
+  .subdomain-container input[type='text']:focus:enabled {
     border: none;
     background-color: transparent;
   }
@@ -297,6 +303,7 @@
     margin: 0;
     border: none;
     background-color: transparent;
+    border-radius: 0;
   }
 
   .domain-container .select-wrapper::after {
@@ -305,7 +312,6 @@
 
   .domain-container > .subdomain-container + .select-wrapper > select {
     padding: 10px 10px 10px 0;
-    margin-left: -4px;
   }
 
   .domain-container select:focus,
@@ -322,6 +328,7 @@
     overflow: hidden;
     visibility: hidden;
     white-space: nowrap;
+    padding-left: 1.25rem;
     height: 0;
     font-family: var(--font-heading);
     font-weight: 600;

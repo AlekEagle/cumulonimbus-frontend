@@ -1,155 +1,89 @@
 <template>
-  <Marquee>
-    <p> Wheee! </p>
-  </Marquee>
-  <div class="quick-action-buttons-container">
-    <RouterLink to="/">
-      <button title="Lets go home!">I wanna go home.</button>
-    </RouterLink>
-    <BackButton fallback="/" title="Retrace your steps. duh.">
-      Retrace my steps.
-    </BackButton>
+  <div class="marquee-container">
+    <Marquee clone class="marquee">
+      <p class="marquee-text">ACTIVE CONSTRUCTION AHEAD</p>
+    </Marquee>
   </div>
-  <div class="funny-padding">
-    <transition name="fade">
-      <p v-if="line >= 0">Do you have the map upside-down?</p>
-    </transition>
-    <transition name="fade">
-      <p v-if="line >= 1">What about your compass, did you break it?</p>
-    </transition>
-    <transition name="fade">
-      <p v-if="line >= 2">
-        Look, you're the one who got us lost, it was fun for a little bit, but
-        its starting to get cold and I wanna go home.
-      </p>
-    </transition>
-    <transition name="fade">
-      <p v-if="line >= 3">
-        <strong>My fault?</strong> What do you mean its my fault? You're clearly
-        the one holding the map, the compass, and the one I put in charge of
-        navigating!
-      </p>
-    </transition>
-    <transition name="fade">
-      <p v-if="line >= 4">
-        Oh, since I put you in charge of navigation its my fault?
-      </p>
-    </transition>
-    <transition name="fade">
-      <p v-if="line >= 5">
-        Look, lets just stop arguing, this button above me looks like it might
-        send us home. Try it.
-      </p>
-    </transition>
-    <transition name="fade">
-      <p v-if="line >= 6">
-        What are you waiting for? This is the easiest job I've ever given you,
-        just push a button, some magic happens, and boom! We're home.
-      </p>
-    </transition>
-    <transition name="fade">
-      <p v-if="line >= 7">
-        What do you mean "What button?" It's the one up there! Are you blind?
-        Well, that explains how you <strong>somehow</strong> got us lost.
-      </p>
-    </transition>
-    <transition name="fade">
-      <p v-if="line >= 8">
-        I'm seeing things? Man, you really are blind. This is why I shouldn't
-        have trusted you with anything remotely important.
-      </p>
-    </transition>
-    <transition name="fade">
-      <p v-if="line >= 9">I guess I'll do this myself. You are useless.</p>
-    </transition>
-    <transition name="fade">
-      <p v-if="line >= 10">There, I pushed it.</p>
-    </transition>
-    <transition name="fade">
-      <p v-if="line >= 11">Ugh, you broke it somehow. Good job.</p>
-    </transition>
-    <transition name="fade">
-      <p v-if="line >= 12">
-        No, I'm not calling mom and dad. I can get us home myself with or
-        without this stupid magic button.
-      </p>
-    </transition>
-    <transition name="fade">
-      <p v-if="line >= 13">
-        I'm not going to get lost. I'm going to find my way home.
-      </p>
-    </transition>
-    <transition name="fade">
-      <p v-if="line >= 14">
-        Fine you can stay here and wait for your imaginary hero to save you,
-        later nerd.
-      </p>
-    </transition>
+  <div class="progress-container">
+    <h1>Building your page, this might take a while...</h1>
+    <p>Trust me, its gonna be really funny when it's done!</p>
+    <ProgressBar :decimal-places="decimalPlaces" :progress="progress" />
   </div>
 </template>
 
 <script lang="ts" setup>
   // Vue Components
-  import BackButton from '&/BackButton.vue';
   import Marquee from '&/Marquee.vue';
+  import ProgressBar from '&/ProgressBar.vue';
 
   // In-House Modules
   // No In-House Modules to import here.
 
   // Store Modules
-  // No Store Modules to import here.
+  import { toastStore, ToastType } from '$/toast.js';
 
   // External Modules
-  import { ref, onMounted, onBeforeUnmount } from 'vue';
+  import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 
-  const line = ref<number>(-1),
-    maxLine = 14,
-    nextLineTimeout = ref<number>(-1);
+  const toast = toastStore();
 
-  function displayNextLine() {
-    nextLineTimeout.value = -1;
-    if (++line.value >= maxLine) {
-      setTimeout(() => window.scrollTo(0, document.body.scrollHeight), 1);
-      return;
-    } else {
-      setTimeout(() => window.scrollTo(0, document.body.scrollHeight), 1);
-      // @ts-expect-error Blame @types/qrcode for this error
-      nextLineTimeout.value = setTimeout(displayNextLine, 5000);
-    }
-    if (line.value === 10) {
-      throw new Error(
-        'Page redirection was not allowed. It must be preformed after a user gesture on the page.',
-      );
-    }
-  }
+  const progress = ref(0),
+    interval = ref<ReturnType<typeof setInterval> | null>(null),
+    decimalPlaces = computed(() => {
+      if (progress.value < 75) return 0;
+      if (progress.value < 90) return 1;
+      return 2;
+    });
 
-  // @ts-expect-error Blame @types/qrcode for this error
-  onMounted(() => (nextLineTimeout.value = setTimeout(displayNextLine, 1000)));
-  onBeforeUnmount(() => clearTimeout(nextLineTimeout.value));
+  onMounted(() => {
+    interval.value = setInterval(() => {
+      if (progress.value < 98.99) {
+        progress.value += (99 - progress.value) * 0.002;
+      } else {
+        progress.value = 99;
+        clearInterval(interval.value!);
+        toast.show(
+          'Error 418, page spontaneously turned into a teapot!',
+          ToastType.ERROR,
+          20e3,
+        );
+      }
+    }, 100);
+  });
+
+  onBeforeUnmount(() => {
+    if (interval.value) clearInterval(interval.value);
+  });
 </script>
 
 <style>
-  .fade-enter-active,
-  .fade-leave-active {
-    transition: opacity 0.4s;
+  .marquee-container {
+    padding: 1em 0;
+    background: repeating-linear-gradient(
+      45deg,
+      #806000,
+      #806000 10px,
+      black 10px,
+      black 20px
+    );
   }
 
-  .fade-enter-from,
-  .fade-leave-to {
-    opacity: 0;
+  .marquee {
+    width: stretch;
+    width: -moz-available;
+    width: -webkit-fill-available;
   }
 
-  .fade-enter-to,
-  .fade-leave-from {
-    opacity: 1;
+  .marquee-text {
+    margin: 0 0.5em;
+    color: white;
+    font-weight: bold;
   }
 
-  .funny-padding {
-    padding: 1em;
-  }
-
-  h1 a.h1-link {
-    color: var(--foreground);
-    cursor: initial;
+  .progress-container {
+    margin: 2em 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
   }
 </style>

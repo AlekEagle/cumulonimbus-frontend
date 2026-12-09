@@ -77,7 +77,6 @@
 
   // In-House Modules
   import Cumulonimbus from 'cumulonimbus-wrapper';
-  import exclamationMarkIcon from '!/images/exclamation-mark.svg';
   import noPreviewIcon from '!/images/no-preview.svg';
   import { wait } from '#/wait.js';
 
@@ -168,7 +167,6 @@
   }
 
   function checkModel() {
-    console.log('checkModel');
     if (model.value.includes(file?.id ?? debugId!)) {
       model.value = model.value.filter((id) => id !== (file?.id ?? debugId!));
     } else {

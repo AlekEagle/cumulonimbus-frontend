@@ -1,244 +1,188 @@
 <template>
-  <h1>User Info</h1>
-  <h2>View and manage this user.</h2>
-  <div class="quick-action-buttons-container">
-    <BackButton fallback="/staff/users" />
-  </div>
-
-  <template v-if="!!otherUser && !otherUser.loading && !!otherUser.data">
-    <template v-if="!otherUser.errored">
-      <div class="content-box-container">
-        <ContentBox
-          :title="otherUser.data.username"
-          nowrap
-          theme-safe
-          :src="profileIcon"
-        >
-          <span class="sb-code-label">
-            <p>ID:</p>
-            <code v-text="otherUser.data.id" />
-          </span>
-          <span class="sb-code-label">
-            <p>Email:</p>
-            <code v-text="otherUser.data.email" />
-          </span>
-          <span class="sb-code-label">
-            <p>Verified:</p>
-            <code
-              v-text="
-                otherUser.data!.verifiedAt
-                  ? toDateString(new Date(otherUser.data!.verifiedAt))
-                  : 'Not yet...'
-              "
-            />
-          </span>
-          <span class="sb-code-label">
-            <p>Domain:</p>
-            <code v-text="domain" />
-          </span>
-          <span class="sb-code-label">
-            <p>Created:</p>
-            <code v-text="toDateString(new Date(otherUser.data.createdAt))" />
-          </span>
-          <span class="sb-code-label">
-            <p>Updated:</p>
-            <code v-text="toDateString(new Date(otherUser.data.updatedAt))" />
-          </span>
-          <span class="sb-code-label">
-            <p>Banned:</p>
-            <code
-              v-text="
-                otherUser.data!.bannedAt
-                  ? toDateString(new Date(otherUser.data!.bannedAt))
-                  : 'Not yet...'
-              "
-            />
-          </span>
-          <span class="sb-code-label">
-            <p>Staff:</p>
-            <code v-text="otherUser.data.staff ? 'Yes' : 'No'" />
-          </span>
-        </ContentBox>
-      </div>
-      <Separator />
-      <h1 title="These actions require no additional verification from you.">
-        Quick Settings
-      </h1>
-      <div class="content-box-container">
-        <ContentBox
-          title="View User's Files"
-          :src="fileIcon"
-          theme-safe
-          :to="`/staff/files?user=${otherUser.data.id}`"
-        >
-          <p>
-            View <code>{{ otherUser.data.username }}</code
-            >'s files.
-          </p>
-        </ContentBox>
-        <ContentBox
-          v-if="!otherUser.data!.verifiedAt"
-          title="Resend Verification Email"
-          :src="gearIcon"
-          theme-safe
-          @click="resendVerificationEmailModal!.show()"
-        >
-          <p>
-            Resend <code>{{ otherUser.data.username }}</code> a verification
-            email.
-          </p>
-        </ContentBox>
-        <ContentBox
-          title="Change Domain"
-          :src="gearIcon"
-          theme-safe
-          @click="changeDomainModal!.show()"
-        >
-          <p>
-            Change <code>{{ otherUser.data.username }}</code
-            >'s domain.
-          </p>
-        </ContentBox>
-      </div>
-      <Separator />
-      <h1 title="These actions require your password for verification.">
-        Account Management
-      </h1>
-      <div class="content-box-container">
-        <ContentBox
-          title="Change Username"
-          :src="gearIcon"
-          theme-safe
-          @click="changeUsernameModal!.show()"
-        >
-          <p>
-            Change <code>{{ otherUser.data.username }}</code
-            >'s username.
-          </p>
-        </ContentBox>
-        <ContentBox
-          title="Change Email"
-          :src="gearIcon"
-          theme-safe
-          @click="changeEmailModal!.show()"
-        >
-          <p>
-            Change <code>{{ otherUser.data.username }}</code
-            >'s email.
-          </p>
-        </ContentBox>
-        <ContentBox
-          title="Toggle Verified Status"
-          :src="gearIcon"
-          theme-safe
-          @click="changeVerifiedModal!.show()"
-        >
-          <p>
-            Toggle <code>{{ otherUser.data.username }}</code
-            >'s verified status.
-          </p>
-        </ContentBox>
-        <ContentBox
-          title="Change Password"
-          :src="gearIcon"
-          theme-safe
-          @click="changePasswordModal!.show()"
-        >
-          <p>
-            Change <code>{{ otherUser.data.username }}</code
-            >'s password.
-          </p>
-        </ContentBox>
-        <ContentBox
-          title="Change Staff Status"
-          :src="gearIcon"
-          theme-safe
-          @click="changeStaffModal!.show()"
-        >
-          <p>
-            Change <code>{{ otherUser.data.username }}</code
-            >'s staff status.
-          </p>
-        </ContentBox>
-        <ContentBox
-          title="Change Ban Status"
-          :src="gearIcon"
-          theme-safe
-          @click="changeBanModal!.show()"
-        >
-          <p>
-            Change <code>{{ otherUser.data.username }}</code
-            >'s ban status.
-          </p>
-        </ContentBox>
-        <ContentBox
-          title="Manage User Sessions"
-          :src="gearIcon"
-          theme-safe
-          :to="`/staff/user/sessions?id=${otherUser.data.id}`"
-        >
-          <p>
-            Manage <code>{{ otherUser.data.username }}</code
-            >'s sessions.
-          </p>
-        </ContentBox>
-        <ContentBox
-          title="Manage User Second Factors"
-          :src="gearIcon"
-          theme-safe
-          :to="`/staff/user/second-factors?id=${otherUser.data.id}`"
-        >
-          <p>
-            Manage <code>{{ otherUser.data.username }}</code
-            >'s second factors.
-          </p>
-        </ContentBox>
-        <ContentBox
-          title="Sign User Out Everywhere"
-          :src="gearIcon"
-          theme-safe
+  <div class="side-drawer-container">
+    <SideDrawer>
+      <div class="side-button-container">
+        <RouterButton
+          :to="`/staff/files?user=${otherUser.data?.id}`"
+          title="View this user's files"
+          text="View Files"
+          :disabled="!otherUser.data"
+        />
+        <RouterButton
+          :to="`/staff/user/sessions?id=${otherUser.data?.id}`"
+          title="View this user's sessions"
+          text="View Sessions"
+          :disabled="!otherUser.data"
+        />
+        <RouterButton
+          :to="`/staff/user/second-factors?id=${otherUser.data?.id}`"
+          title="View this user's second factors"
+          text="View Second Factors"
+          :disabled="!otherUser.data"
+        />
+        <button
+          class="dangerous"
+          title="Sign this user out everywhere"
+          :disabled="!otherUser.data"
           @click="signOutModal!.show()"
         >
-          <p>
-            Sign <code>{{ otherUser.data.username }}</code> out everywhere.
-          </p>
-        </ContentBox>
-      </div>
-      <Separator />
-      <h1 title="These actions can permanently delete user data, be careful!">
-        Danger Zone
-      </h1>
-      <div class="content-box-container">
-        <ContentBox
-          title="Delete User Files"
-          :src="gearIcon"
-          theme-safe
+          Sign Out Everywhere
+        </button>
+        <button
+          class="dangerous"
+          title="Delete this user's files"
+          :disabled="!otherUser.data"
           @click="deleteUserFilesModal!.show()"
         >
-          <p>
-            Delete <code>{{ otherUser.data.username }}</code
-            >'s files.
-          </p>
-        </ContentBox>
-        <ContentBox
-          title="Delete User"
-          :src="gearIcon"
-          theme-safe
+          Delete User's Files
+        </button>
+        <button
+          class="dangerous"
+          title="Delete this user"
+          :disabled="!otherUser.data"
           @click="deleteUserModal!.show()"
         >
-          <p>
-            Delete <code>{{ otherUser.data.username }}</code
-            >'s account.
-          </p>
-        </ContentBox>
+          Delete User
+        </button>
       </div>
-    </template>
-    <div v-else>
-      <h1>Something went wrong.</h1>
-      <button @click="fetchUser">Retry</button>
+    </SideDrawer>
+    <div class="side-drawer-companion-content">
+      <InfoBoxView v-if="otherUser.data && !otherUser.loading">
+        <InfoBoxLine label="User ID:">
+          <template #default>
+            <Code inline :raw-text="otherUser.data.id" />
+          </template>
+        </InfoBoxLine>
+        <InfoBoxLine label="Username:">
+          <template #buttons>
+            <button
+              aria-label="Edit Username"
+              @click="changeUsernameModal!.show()"
+            >
+              edit
+            </button>
+          </template>
+          <template #default>
+            <Code inline :raw-text="otherUser.data.username" />
+          </template>
+        </InfoBoxLine>
+        <InfoBoxLine label="Email:">
+          <template #buttons>
+            <button aria-label="Edit Email" @click="changeEmailModal!.show()">
+              edit
+            </button>
+          </template>
+          <template #default>
+            <Code inline :raw-text="otherUser.data.email" />
+          </template>
+        </InfoBoxLine>
+        <InfoBoxLine label="Verified:">
+          <template #buttons>
+            <button
+              v-if="!otherUser.data.verifiedAt"
+              aria-label="Resend Verification Email"
+              @click="resendVerificationEmailModal!.show()"
+            >
+              resend
+            </button>
+            <button
+              :aria-label="
+                otherUser.data.verifiedAt
+                  ? 'Unverify User\'s Email'
+                  : 'Verify User\'s Email'
+              "
+              @click="changeVerifiedModal!.show()"
+              v-text="otherUser.data.verifiedAt ? 'unverify' : 'verify'"
+            />
+          </template>
+          <template #default>
+            <Code
+              inline
+              :raw-text="
+                otherUser.data.verifiedAt
+                  ? toDateString(new Date(otherUser.data.verifiedAt))
+                  : 'Not yet...'
+              "
+            />
+          </template>
+        </InfoBoxLine>
+        <InfoBoxLine label="Domain:">
+          <template #buttons>
+            <button aria-label="Edit Domain" @click="changeDomainModal!.show()">
+              edit
+            </button>
+          </template>
+          <template #default>
+            <Code inline :raw-text="domain" />
+          </template>
+        </InfoBoxLine>
+        <InfoBoxLine label="Staff:">
+          <template #buttons>
+            <button
+              :aria-label="
+                otherUser.data.staff ? 'Revoke Staff' : 'Grant Staff'
+              "
+              @click="changeStaffModal!.show()"
+              v-text="otherUser.data.staff ? 'revoke' : 'grant'"
+            />
+          </template>
+          <template #default>
+            <Code inline :raw-text="otherUser.data.staff ? 'Yes' : 'No'" />
+          </template>
+        </InfoBoxLine>
+        <InfoBoxLine label="Banned:">
+          <template #buttons>
+            <button
+              :aria-label="otherUser.data.bannedAt ? 'Unban User' : 'Ban User'"
+              @click="changeBanModal!.show()"
+              v-text="otherUser.data.bannedAt ? 'unban' : 'ban'"
+            />
+          </template>
+          <template #default>
+            <Code
+              inline
+              :raw-text="
+                otherUser.data.bannedAt
+                  ? toDateString(new Date(otherUser.data.bannedAt))
+                  : 'Not banned'
+              "
+            />
+          </template>
+        </InfoBoxLine>
+        <InfoBoxLine label="Created At:">
+          <template #default>
+            <Code
+              inline
+              :raw-text="toDateString(new Date(otherUser.data.createdAt))"
+            />
+          </template>
+        </InfoBoxLine>
+        <InfoBoxLine label="Updated At:">
+          <template #default>
+            <Code
+              inline
+              :raw-text="toDateString(new Date(otherUser.data.updatedAt))"
+            />
+          </template>
+        </InfoBoxLine>
+        <InfoBoxLine label="Last Used Backup Code:">
+          <template #default>
+            <Code
+              inline
+              :raw-text="
+                otherUser.data.twoFactorBackupCodeUsedAt
+                  ? toDateString(
+                      new Date(otherUser.data.twoFactorBackupCodeUsedAt),
+                    )
+                  : 'Never used'
+              "
+            />
+          </template>
+        </InfoBoxLine>
+      </InfoBoxView>
+      <LoadingMessage v-else spinner />
     </div>
-  </template>
-  <LoadingMessage spinner v-else />
+  </div>
   <FormModal
     ref="changeUsernameModal"
     title="Change Username"
@@ -547,19 +491,19 @@
 
 <script lang="ts" setup>
   // Vue Components
-  import BackButton from '&/BackButton.vue';
+  import Code from '&/Code.vue';
   import ConfirmModal from '&/ConfirmModal.vue';
-  import ContentBox from '&/ContentBox.vue';
   import DomainModal from '&/DomainModal.vue';
   import FormModal from '&/FormModal.vue';
+  import InfoBoxLine from '&/InfoBoxLine.vue';
+  import InfoBoxView from '&/InfoBoxView.vue';
   import LoadingMessage from '&/LoadingMessage.vue';
+  import RouterButton from '&/RouterButton.vue';
   import Separator from '&/Separator.vue';
+  import SideDrawer from '&/SideDrawer.vue';
 
   // In-House Modules
   import useBackWithFallback from '#/useBackWithFallback.js';
-  import profileIcon from '!/images/profile.svg';
-  import fileIcon from '!/images/file.svg';
-  import gearIcon from '!/images/gear.svg';
   import toDateString from '#/toDateString.js';
 
   // Store Modules
@@ -598,7 +542,13 @@
       : '',
   );
 
-  onMounted(fetchUser);
+  onMounted(() => {
+    if (
+      !otherUser.data ||
+      router.currentRoute.value.query.id !== otherUser.data.id
+    )
+      fetchUser();
+  });
 
   async function fetchUser() {
     try {

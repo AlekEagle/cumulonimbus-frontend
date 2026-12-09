@@ -1,70 +1,69 @@
 <template>
-  <h1>Domains</h1>
-  <h2>All of the usable domains.</h2>
-  <div class="quick-action-buttons-container">
-    <BackButton fallback="/staff" />
-    <template v-if="!selecting">
-      <button @click="selecting = true" :disabled="domains.loading">
-        Select...
-      </button>
-      <button @click="createDomainModal!.show()" :disabled="domains.loading">
-        Create Domain
-      </button>
-    </template>
-    <template v-else>
-      <button @click="cancelSelection" :disabled="domains.loading">
-        Cancel
-      </button>
-      <button
-        @click="bulkDeleteDomainModal!.show()"
+  <div class="side-drawer-container">
+    <SideDrawer ref="drawer" hidden-by-default>
+      <div class="side-button-container">
+        <button @click="createDomainModal!.show()" :disabled="domains.loading">
+          Create Domain
+        </button>
+        <button
+          class="dangerous"
+          @click="bulkDeleteDomainModal!.show()"
+          v-if="selected.length > 0"
+        >
+          Delete Selected
+        </button>
+      </div>
+    </SideDrawer>
+    <div class="side-drawer-companion-content">
+      <Paginator
+        v-model="page"
+        @page-change="fetchDomains"
+        :item-count="domains.data?.count || 0"
         :disabled="domains.loading"
       >
-        Delete Selected
-      </button>
-    </template>
+        <template v-if="!domains.loading">
+          <template v-if="!domains.errored">
+            <ListView
+              v-if="domains.data && domains.data.count > 0"
+              grow
+              padding
+            >
+              <ListItem
+                v-for="domain in domains.data.items"
+                :key="domain.id"
+                @interact="onDomainClick(domain)"
+              >
+                <ListColumn fit-content dont-pass-click>
+                  <Checkmark
+                    :checked="selected.includes(domain.id)"
+                    @change="toggleSelection(domain.id)"
+                  />
+                </ListColumn>
+                <ListColumn class="domain-name">{{ domain.id }}</ListColumn>
+                <ListColumn class="domain-allows-subdomains">
+                  {{ domain.subdomains ? 'Yes subdomains' : 'No subdomains' }}
+                </ListColumn>
+                <ListColumn fit-content dont-pass-click>
+                  <span
+                    class="list-button-container"
+                    @click.stop="selectAndAskDelete(domain.id)"
+                    tabindex="0"
+                  >
+                    <span class="list-button delete dangerous" />
+                  </span>
+                </ListColumn>
+              </ListItem>
+            </ListView>
+          </template>
+          <template v-else>
+            <h1>Something went wrong.</h1>
+            <button @click="fetchDomains">Try again</button>
+          </template>
+        </template>
+        <LoadingMessage v-else spinner />
+      </Paginator>
+    </div>
   </div>
-
-  <Paginator
-    v-model="page"
-    :item-count="domains.data?.count || 0"
-    :disabled="domains.loading"
-    @page-change="fetchDomains"
-  >
-    <template v-if="!domains.loading">
-      <template v-if="!domains.errored">
-        <div
-          class="content-box-container grow"
-          v-if="domains.data && domains.data.count > 0"
-        >
-          <SelectableContentBox
-            v-for="domain in domains.data.items"
-            :title="domain.id"
-            :selecting="selecting"
-            :src="gearIcon"
-            theme-safe
-            :selected="selected.includes(domain.id)"
-            @click="onDomainClick(domain)"
-          >
-            <p>
-              Subdomains are
-              <code>{{ domain.subdomains ? 'allowed' : 'not allowed' }}</code
-              >.
-            </p>
-          </SelectableContentBox>
-        </div>
-        <div v-else class="no-content-container">
-          <h1>There are no domains.</h1>
-          <h2>You should probably fix that.</h2>
-          <button @click="createDomainModal!.show()">Create</button>
-        </div>
-      </template>
-      <div class="no-content-container" v-else>
-        <h1>Something went wrong.</h1>
-        <button @click="fetchDomains">Retry</button>
-      </div>
-    </template>
-    <SkeletonContentBoxes v-else />
-  </Paginator>
   <ConfirmModal
     ref="bulkDeleteDomainModal"
     title="Are you sure?"
@@ -144,17 +143,19 @@
 
 <script lang="ts" setup>
   // Vue Components
-  import BackButton from '&/BackButton.vue';
+  import Checkmark from '&/Checkmark.vue';
   import ConfirmModal from '&/ConfirmModal.vue';
   import FormModal from '&/FormModal.vue';
+  import LoadingMessage from '&/LoadingMessage.vue';
+  import ListView from '&/ListView.vue';
+  import ListItem from '&/ListItem.vue';
+  import ListColumn from '&/ListColumn.vue';
   import Paginator from '&/Paginator.vue';
-  import SelectableContentBox from '&/SelectableContentBox.vue';
-  import SkeletonContentBoxes from '&/SkeletonContentBoxes.vue';
+  import SideDrawer from '&/SideDrawer.vue';
   import Switch from '&/Switch.vue';
 
   // In-House Modules
   import Cumulonimbus from 'cumulonimbus-wrapper';
-  import gearIcon from '!/images/gear.svg';
   import toDateString from '#/toDateString.js';
 
   // Store Modules
@@ -166,7 +167,6 @@
 
   const toast = toastStore(),
     domains = domainsStore(),
-    selecting = ref(false),
     selected = ref<string[]>([]),
     page = ref(0),
     manageDomainModal = ref<InstanceType<typeof ConfirmModal>>(),
@@ -184,29 +184,33 @@
     }
   }
 
+  async function selectAndAskDelete(domainId: string) {
+    deleteDomainModal.value!.show();
+    await domains.getDomain(domainId);
+  }
+
+  function toggleSelection(domainId: string): void {
+    if (selected.value.includes(domainId)) {
+      selected.value = selected.value.filter((d) => d !== domainId);
+    } else {
+      selected.value.push(domainId);
+    }
+  }
+
   async function onDomainClick(
     domain: Pick<Cumulonimbus.Data.Domain, 'id' | 'subdomains'>,
   ): Promise<void> {
-    if (selecting.value) {
-      if (selected.value.includes(domain.id)) {
-        selected.value = selected.value.filter((d) => d !== domain.id);
-      } else {
-        selected.value.push(domain.id);
-      }
-    } else {
-      try {
-        if (await domains.getDomain(domain.id)) manageDomainModal.value!.show();
-      } catch (error) {
-        console.error(error);
-        toast.clientError();
-      }
+    try {
+      if (await domains.getDomain(domain.id)) manageDomainModal.value!.show();
+    } catch (error) {
+      console.error(error);
+      toast.clientError();
     }
   }
 
   async function deselectBulk() {
     bulkDeleteDomainModal.value!.hide();
     selected.value = [];
-    selecting.value = false;
   }
 
   async function deselect() {
@@ -299,9 +303,21 @@
       toast.clientError();
     }
   }
-
-  function cancelSelection() {
-    selected.value = [];
-    selecting.value = false;
-  }
 </script>
+
+<style scoped>
+  :deep(.domain-name) {
+    min-width: 0;
+  }
+
+  span.list-button.delete {
+    background-color: var(--look-dangerous-text);
+    mask: url('!/images/close.svg') center / contain no-repeat;
+  }
+
+  @media (max-width: 768px) {
+    :deep(.domain-allows-subdomains) {
+      display: none;
+    }
+  }
+</style>

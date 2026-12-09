@@ -2,7 +2,6 @@
   <div class="side-drawer-container">
     <SideDrawer>
       <div class="side-button-container">
-        <BackButton fallback="/dashboard" />
         <button
           title="Change how some things are displayed on Cumulonimbus!"
           @click="displayPrefsModal!.show()"
@@ -20,19 +19,22 @@
           text="Manage Second Factors"
         />
         <button
+          class="dangerous"
           title="Clean up all sessions you might not recognize,"
           @click="deleteSessionsModal!.show()"
         >
           Sign Out Everywhere
         </button>
         <button
-          title="Delete's all files that belong to you."
+          class="dangerous"
+          title="Delete all files that belong to you."
           @click="deleteFilesModal!.show()"
         >
           Delete All Files
         </button>
         <button
-          title="Delete's your account."
+          class="dangerous"
+          title="Delete your account."
           @click="deleteAccountModal!.show()"
         >
           Delete Account
@@ -40,87 +42,86 @@
       </div>
     </SideDrawer>
     <div class="side-drawer-companion-content">
-      <h2>Account Overview</h2>
-      <div class="account-info-container">
-        <div class="account-info-line">
-          <span>User ID:</span>
-          <div class="account-info-line-inner">
+      <InfoBoxView>
+        <InfoBoxLine label="User ID:">
+          <template #default>
             <Code inline :raw-text="user.account!.user.id" />
-          </div>
-        </div>
-        <div class="account-info-line">
-          <span>Username:</span>
-          <div class="account-info-line-inner">
+          </template>
+        </InfoBoxLine>
+        <InfoBoxLine label="Username:">
+          <template #buttons>
             <button
               aria-label="Edit Username"
               @click="usernameFormModal!.show()"
             >
               edit
             </button>
+          </template>
+          <template #default>
             <Code inline :raw-text="user.account!.user.username" />
-          </div>
-        </div>
-        <div class="account-info-line">
-          <span>Email:</span>
-          <div class="account-info-line-inner">
+          </template>
+        </InfoBoxLine>
+        <InfoBoxLine label="Email:">
+          <template #buttons>
             <button
               aria-label="Edit Email Address"
               @click="emailFormModal!.show()"
             >
               edit
             </button>
+          </template>
+          <template #default>
             <Code inline :raw-text="user.account!.user.email" />
-          </div>
-        </div>
-        <div class="account-info-line">
-          <span>Email Verified:</span>
-          <div class="account-info-line-inner">
+          </template>
+        </InfoBoxLine>
+        <InfoBoxLine label="Email Verified:">
+          <template v-if="!user.account!.user.verifiedAt" #buttons>
+            <button
+              aria-label="Resend Verification Email"
+              @click="resendVerificationEmailModal!.show()"
+            >
+              resend
+            </button>
+          </template>
+          <template #default>
             <Code
-              v-if="user.account!.user.verifiedAt"
               inline
-              :raw-text="toDateString(new Date(user.account!.user.verifiedAt))"
+              :raw-text="
+                user.account!.user.verifiedAt
+                  ? toDateString(new Date(user.account!.user.verifiedAt))
+                  : 'Not yet...'
+              "
             />
-            <template v-else>
-              <span>Not yet...</span>
-              <button
-                aria-label="Resend Verification Email"
-                @click="resendVerificationEmailModal!.show()"
-              >
-                resend
-              </button>
-            </template>
-          </div>
-        </div>
-        <div class="account-info-line">
-          <span>Domain:</span>
-          <div class="account-info-line-inner">
+          </template>
+        </InfoBoxLine>
+        <InfoBoxLine label="Domain:">
+          <template #buttons>
             <button
               aria-label="Edit Domain Selection"
               @click="domainModal!.show()"
             >
               edit
             </button>
+          </template>
+          <template #default>
             <Code inline :raw-text="user.domain!" />
-          </div>
-        </div>
-        <div class="account-info-line">
-          <span>Last Used Backup Code:</span>
-          <div class="account-info-line-inner">
+          </template>
+        </InfoBoxLine>
+        <InfoBoxLine label="Last Used Backup Code:">
+          <template #default>
             <Code
-              v-if="user.account!.user.twoFactorBackupCodeUsedAt"
               inline
               :raw-text="
-                toDateString(
-                  new Date(user.account!.user.twoFactorBackupCodeUsedAt),
-                )
+                user.account!.user.twoFactorBackupCodeUsedAt
+                  ? toDateString(
+                      new Date(user.account!.user.twoFactorBackupCodeUsedAt),
+                    )
+                  : 'Never used'
               "
             />
-            <template v-else>
-              <span>Not yet...</span>
-            </template>
-          </div>
-        </div>
-      </div>
+          </template>
+        </InfoBoxLine>
+      </InfoBoxView>
     </div>
   </div>
   <Modal dismissible title="Display Preferences" ref="displayPrefsModal">
@@ -341,11 +342,12 @@
 
 <script lang="ts" setup>
   // Vue Components
-  import BackButton from '&/BackButton.vue';
   import Code from '&/Code.vue';
   import ConfirmModal from '&/ConfirmModal.vue';
   import DomainModal from '&/DomainModal.vue';
   import FormModal from '&/FormModal.vue';
+  import InfoBoxLine from '&/InfoBoxLine.vue';
+  import InfoBoxView from '&/InfoBoxView.vue';
   import RouterButton from '&/RouterButton.vue';
   import Modal from '&/Modal.vue';
   import SideDrawer from '&/SideDrawer.vue';
@@ -525,81 +527,3 @@
     }
   }
 </script>
-
-<style scoped>
-  .side-drawer-container {
-    display: flex;
-    min-height: 60vh;
-  }
-
-  .side-drawer-companion-content {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-start;
-    flex: 1;
-    min-height: 0;
-    padding: 1rem 4rem;
-    text-align: center;
-  }
-
-  .side-button-container {
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-start;
-    padding: 1rem;
-    gap: 1rem;
-    width: stretch;
-  }
-
-  .side-button-container > a,
-  .side-button-container > button,
-  .side-button-container > a :deep(button) {
-    width: stretch;
-  }
-
-  .account-info-container {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 1rem;
-    margin-bottom: 2rem;
-    border: 1px solid var(--look-page-text);
-    padding: 1rem;
-    border-radius: 0.5rem;
-    min-width: 60vw;
-    max-width: 80vw;
-    overflow: auto;
-  }
-
-  @media (max-width: 768px) {
-    .side-drawer-companion-content {
-      padding: 1rem 0;
-    }
-  }
-
-  .account-info-line {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 1rem;
-    width: stretch;
-  }
-
-  .account-info-line span {
-    font-weight: bold;
-    font-size: 1.25rem;
-    color: var(--look-page-text);
-    margin-right: 0.5rem;
-  }
-
-  .account-info-line button {
-    color: var(--look-page-text);
-    text-decoration: underline;
-    margin-left: 0.5rem;
-    padding: 0;
-    margin: 0 0.5rem 0 0;
-    background: none;
-    border: none;
-  }
-</style>

@@ -1,10 +1,5 @@
 <template>
   <div class="dashboard content">
-    <!-- <h1>Dashboard</h1>
-    <h2>
-      Welcome back{{ user.account ? `, ${user.account.user.username}` : '' }}.
-    </h2> -->
-
     <nav class="dashboard-links" aria-label="Dashboard">
       <RouterButton
         to="/dashboard/account"
@@ -120,7 +115,10 @@
     window.open(`${__CDN_BASE_URL__}/${file.id}`, '_blank');
   }
 
-  onMounted(dashboard.getRecentFiles);
+  onMounted(() => {
+    if (dashboard.files.length > 0) return;
+    dashboard.getRecentFiles();
+  });
 </script>
 
 <style scoped>
@@ -185,25 +183,6 @@
 
   :deep(.file-name) {
     min-width: 0;
-  }
-
-  span.list-button-container {
-    display: inline-flex;
-    transition: filter var(--theme-switch-time) ease;
-  }
-
-  span.list-button-container:hover,
-  span.list-button-container:focus-within {
-    filter: drop-shadow(0 0 5px var(--look-page-text));
-  }
-
-  span.list-button {
-    display: inline-block;
-    width: 24px;
-    height: 24px;
-    background-color: var(--look-page-text);
-    transition: background-color var(--theme-switch-time) ease;
-    cursor: pointer;
   }
 
   span.list-button.open-in-new-tab {

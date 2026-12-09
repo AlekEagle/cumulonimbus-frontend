@@ -29,7 +29,15 @@
           @keydown.enter="showProfile = !showProfile"
           tabindex="0"
         >
-          <span />
+          <span
+            :class="{
+              'profile-silhouette': true,
+              'staff': user.account?.user.staff,
+            }"
+          />
+          <template v-if="user.account?.user.staff">
+            <span class="screen-reader-only">Staff</span>
+          </template>
         </div>
       </nav>
     </header>
@@ -152,6 +160,8 @@
     @submit="doMigration"
     ref="triggerMigrationFlowModal"
     close-on-submit
+    deny-button="No Thanks"
+    submit-button="Yes Please!"
   >
     <p>
       It looks like you're new to cumulonimbus.link! If you were previously
@@ -606,13 +616,28 @@
     filter: drop-shadow(0 0 2px rgba(0, 0, 0, 1));
   }
 
-  .bar nav div.profile-button span {
+  .bar nav div.profile-button span.profile-silhouette {
     display: inline-block;
     width: 28px;
     height: 28px;
     background-color: var(--look-sky-text);
     mask: url('!/images/profile.svg') center / contain no-repeat;
     transition: background-color var(--theme-switch-time) ease;
+  }
+
+  /* Staff badge: knock the half shield out of the silhouette's chest so the
+     sky shows through. Only applied when the silhouette has the staff class. */
+  .bar nav div.profile-button span.profile-silhouette.staff {
+    mask-image: url('!/images/profile.svg'), url('!/images/shield.svg');
+    mask-size:
+      contain,
+      12.5px 12.5px;
+    mask-position:
+      center,
+      72% 90%;
+    mask-repeat: no-repeat, no-repeat;
+    mask-composite: exclude;
+    -webkit-mask-composite: xor;
   }
 
   div.profile {
@@ -772,7 +797,7 @@
   .footer {
     background: var(--look-footer);
     color: var(--look-footer-text);
-    flex-grow: 1;
+    flex-grow: 0;
 
     transition:
       background var(--theme-switch-time),

@@ -101,7 +101,7 @@ async function threadedPrecache(urls: string[], threads: number = 4) {
 
 // ---- Service worker lifecycle ----
 
-self.addEventListener('install', async (event) => {
+self.addEventListener('install', async () => {
   debugLog('ServiceWorkerInstall', 'Install Event!');
   const urlsToCache = precacheManifest.map((entry: any) => entry.url);
   try {

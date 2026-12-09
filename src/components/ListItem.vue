@@ -1,6 +1,6 @@
 <template>
   <div
-    class="list-item"
+    :class="['list-item', { interactive: hasInteractListener }]"
     @click="handleClick"
     @keydown.enter="handleClick"
     :tabindex="hasInteractListener ? 0 : -1"
@@ -41,6 +41,17 @@
     flex-direction: row;
     border-top: 0.5px solid var(--look-page-text);
     border-bottom: 0.5px solid var(--look-page-text);
+    overflow: hidden;
+  }
+
+  .list-item.interactive {
+    cursor: pointer;
+    transition: background var(--theme-switch-time) ease;
+  }
+
+  .list-item.interactive:hover,
+  .list-item.interactive:focus-visible {
+    background: var(--look-page-card);
   }
 
   .list-item:first-child {

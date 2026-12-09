@@ -183,6 +183,7 @@ h6 {
 main {
   background: var(--look-page);
   transition: background var(--theme-switch-time) ease;
+  flex-grow: 1;
 }
 
 a {
@@ -251,6 +252,12 @@ button {
 
 a button {
   margin: 0;
+}
+
+button.dangerous {
+  color: var(--look-button-text);
+  background: var(--look-dangerous-text);
+  border-color: var(--look-dangerous-text);
 }
 
 input[type='color'] {

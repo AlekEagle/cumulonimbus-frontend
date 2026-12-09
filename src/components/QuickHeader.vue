@@ -6,9 +6,27 @@
     <p class="hero-subtitle">
       <slot name="subtitle" />
     </p>
-    <slot name="extra" />
+    <div class="header-actions" v-if="hasExtra">
+      <slot name="extra" />
+    </div>
   </section>
 </template>
+
+<script lang="ts" setup>
+  // Vue Components
+  // No Vue Components to import here.
+
+  // In-House Modules
+  // No In-House Modules to import here.
+
+  // Store Modules
+  // No Store Modules to import here.
+
+  // External Modules
+  import { useSlots, computed } from 'vue';
+
+  const hasExtra = computed(() => useSlots()['extra']);
+</script>
 
 <style scoped>
   .hero-content {
@@ -21,5 +39,12 @@
   .hero-title,
   .hero-subtitle {
     color: var(--look-sky-text);
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 1rem;
   }
 </style>

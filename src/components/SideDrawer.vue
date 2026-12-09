@@ -11,7 +11,7 @@
         type="button"
         :aria-expanded="isOpen"
         :aria-label="isOpen ? 'Close sidebar' : 'Open sidebar'"
-        @click="isOpen = !isOpen"
+        @click="toggle()"
       >
         <span class="hamburger-line" />
         <span class="hamburger-line" />
@@ -51,20 +51,43 @@
     useParentElement,
   } from '@vueuse/core';
 
+  const props = defineProps<{
+    hiddenByDefault?: boolean;
+  }>();
+
   const drawerShell = ref<HTMLElement | null>(null);
   const { width: parentWidth } = useElementSize(useParentElement(drawerShell));
   const desktopDrawerWidth = computed(() =>
     parentWidth.value ? `${parentWidth.value * 0.33}px` : '33vw',
   );
   const isNarrow = useMediaQuery('(max-width: 768px)');
-  const isOpen = ref(!isNarrow.value);
+  const isOpen = ref(!isNarrow.value && !props.hiddenByDefault);
   const panelIsNarrow = ref(isNarrow.value);
 
   watch(isNarrow, (narrow) => {
     if (!narrow || !isOpen.value) {
       panelIsNarrow.value = narrow;
     }
-    isOpen.value = !narrow;
+    isOpen.value = !narrow && !props.hiddenByDefault;
+  });
+
+  function open() {
+    isOpen.value = true;
+  }
+
+  function close() {
+    isOpen.value = false;
+  }
+
+  function toggle() {
+    isOpen.value = !isOpen.value;
+  }
+
+  defineExpose({
+    open,
+    close,
+    toggle,
+    isNarrow: panelIsNarrow,
   });
 </script>
 
@@ -188,5 +211,49 @@
     .hamburger-line {
       transition: none;
     }
+  }
+</style>
+
+<style>
+  .side-drawer-container {
+    display: flex;
+    min-height: 60vh;
+  }
+
+  .side-drawer-companion-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    flex: 1;
+    min-height: 0;
+    padding: 1rem 4rem;
+    text-align: center;
+    container-type: inline-size;
+  }
+
+  @media (max-width: 768px) {
+    .side-drawer-companion-content {
+      padding: 1rem 1rem;
+    }
+  }
+
+  .side-button-container {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    padding: 1rem;
+    gap: 1rem;
+    width: stretch;
+    width: -moz-available;
+    width: -webkit-fill-available;
+  }
+
+  .side-button-container > a,
+  .side-button-container > button,
+  .side-button-container > a > button {
+    width: stretch;
+    width: -moz-available;
+    width: -webkit-fill-available;
   }
 </style>

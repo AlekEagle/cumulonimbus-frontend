@@ -1,58 +1,86 @@
 <template>
-  <h1>All Files</h1>
-  <h2 v-if="files.data">
-    Check out everything
-    {{
-      files.selectedUser ? `${files.selectedUser.username} has ` : ''
-    }}uploaded.
-  </h2>
-  <div class="quick-action-buttons-container">
-    <BackButton fallback="/staff" />
-    <button
-      @click="displayModal"
-      :disabled="files.loading || selected.length < 1"
-    >
-      Delete Selected
-    </button>
-  </div>
-
-  <Paginator
-    v-model="page"
-    @page-change="fetchFiles"
-    :item-count="files.data ? files.data.count : 0"
-    :disabled="files.loading"
-  >
-    <template v-if="!files.loading">
-      <template v-if="!files.errored">
-        <div
-          v-if="files.data && files.data.count > 0"
-          class="file-content-box-container"
+  <div class="side-drawer-container">
+    <SideDrawer ref="drawer" hidden-by-default>
+      <div class="side-button-container">
+        <button
+          class="dangerous"
+          @click="displayModal"
+          v-if="selected.length > 0"
         >
-          <FileContentBox
-            v-for="file in files.data.items"
-            :file="file"
-            v-model="selected"
-            to-staff
-          />
-        </div>
-        <div v-else class="no-content-container">
-          <h1>There isn't anything here yet...</h1>
-          <h2>
-            {{
-              files.selectedUser
-                ? `${files.selectedUser.username} hasn't uploaded anything yet.`
-                : 'No one has uploaded anything yet.'
-            }}
-          </h2>
-        </div>
-      </template>
-      <div class="no-content-container" v-else>
-        <h1>Something went wrong.</h1>
-        <button @click="fetchFiles">Retry</button>
+          Delete Selected
+        </button>
       </div>
-    </template>
-    <SkeletonContentBoxes v-else />
-  </Paginator>
+    </SideDrawer>
+    <div class="side-drawer-companion-content">
+      <Paginator
+        v-model="page"
+        @page-change="fetchFiles"
+        :item-count="files.data ? files.data.count : 0"
+        :disabled="files.loading"
+      >
+        <template v-if="!files.loading">
+          <template v-if="!files.errored">
+            <template v-if="files.data && files.data.count > 0">
+              <div
+                v-if="!displayPref.prefersListViews"
+                class="file-content-box-container"
+              >
+                <FileContentBox
+                  v-for="file in files.data.items"
+                  :file="file"
+                  v-model="selected"
+                  to-staff
+                />
+              </div>
+              <ListView v-else grow padding>
+                <ListItem
+                  v-for="file in files.data.items"
+                  :key="file.id"
+                  @interact="() => router.push(`/staff/file?id=${file.id}`)"
+                >
+                  <ListColumn fit-content dont-pass-click>
+                    <Checkmark
+                      :checked="selected.includes(file.id)"
+                      @change="toggleSelection(file.id)"
+                    />
+                  </ListColumn>
+                  <ListColumn class="can-be-long">
+                    {{ file.name ?? file.id }}
+                  </ListColumn>
+                  <ListColumn no-wrap class="file-id">
+                    <Code inline :raw-text="file.id" />
+                  </ListColumn>
+                  <ListColumn fit-content dont-pass-click>
+                    <span
+                      class="list-button-container"
+                      @click="() => openInNewTab(file.id)"
+                      tabindex="0"
+                    >
+                      <span class="list-button open-in-new-tab" />
+                    </span>
+                  </ListColumn>
+                  <ListColumn fit-content dont-pass-click>
+                    <span
+                      class="list-button-container"
+                      @click="() => selectAndAskDelete(file.id)"
+                      tabindex="0"
+                    >
+                      <span class="list-button delete dangerous" />
+                    </span>
+                  </ListColumn>
+                </ListItem>
+              </ListView>
+            </template>
+          </template>
+          <div class="no-content-container" v-else>
+            <h1>Something went wrong.</h1>
+            <button @click="fetchFiles">Retry</button>
+          </div>
+        </template>
+        <LoadingMessage v-else spinner />
+      </Paginator>
+    </div>
+  </div>
   <ConfirmModal
     ref="confirmModal"
     title="Are you sure?"
@@ -65,11 +93,14 @@
 
 <script lang="ts" setup>
   // Vue Components
-  import BackButton from '&/BackButton.vue';
   import ConfirmModal from '&/ConfirmModal.vue';
   import FileContentBox from '&/FileContentBox.vue';
+  import ListView from '&/ListView.vue';
+  import ListItem from '&/ListItem.vue';
+  import ListColumn from '&/ListColumn.vue';
+  import LoadingMessage from '&/LoadingMessage.vue';
   import Paginator from '&/Paginator.vue';
-  import SkeletonContentBoxes from '&/SkeletonContentBoxes.vue';
+  import SideDrawer from '&/SideDrawer.vue';
 
   // In-House Modules
   import Cumulonimbus from 'cumulonimbus-wrapper';
@@ -77,27 +108,48 @@
   import defaultErrorHandler from '#/defaultErrorHandler.js';
 
   // Store Modules
+  import { displayPrefStore } from '$/displayPref.js';
   import { filesStore } from '$/staff-space/files.js';
   import { toastStore } from '$/toast.js';
   import { userStore } from '$/user.js';
 
   // External Modules
-  import { ref, onMounted } from 'vue';
+  import { ref, onMounted, watch } from 'vue';
   import { useRouter } from 'vue-router';
 
   const router = useRouter(),
     files = filesStore(),
     user = userStore(),
     toast = toastStore(),
+    displayPref = displayPrefStore(),
     backWithFallback = useBackWithFallback(),
     selected = ref<string[]>([]),
-    selecting = ref(false),
     page = ref(0),
+    drawer = ref<InstanceType<typeof SideDrawer>>(),
     confirmModal = ref<InstanceType<typeof ConfirmModal>>();
 
   onMounted(initPage);
 
+  watch(
+    () => selected.value.length,
+    (count) => {
+      if (drawer.value?.isNarrow) return;
+      if (count > 0) {
+        drawer.value?.open();
+      } else {
+        drawer.value?.close();
+      }
+    },
+  );
+
   async function initPage() {
+    if (
+      files.data &&
+      page.value === files.page &&
+      (!files.selectedUser ||
+        files.selectedUser.id === router.currentRoute.value.query.user)
+    )
+      return;
     if (router.currentRoute.value.query.user) {
       try {
         files.selectedUser = (
@@ -126,6 +178,24 @@
     fetchFiles();
   }
 
+  function openInNewTab(fileId: string) {
+    window.open(`${__CDN_BASE_URL__}/${fileId}`, '_blank');
+  }
+
+  function toggleSelection(fileId: string) {
+    const index = selected.value.indexOf(fileId);
+    if (index === -1) {
+      selected.value.push(fileId);
+    } else {
+      selected.value.splice(index, 1);
+    }
+  }
+
+  function selectAndAskDelete(fileId: string) {
+    toggleSelection(fileId);
+    displayModal();
+  }
+
   async function fetchFiles() {
     window.scrollTo(0, 0);
     try {
@@ -146,14 +216,12 @@
 
   async function deleteSelected(choice: boolean) {
     if (!choice) {
-      selecting.value = false;
       selected.value = [];
       confirmModal.value!.hide();
     }
     try {
       const status = await files.deleteFiles(selected.value);
       if (status >= 0) {
-        selecting.value = false;
         selected.value = [];
         confirmModal.value!.hide();
         fetchFiles();
@@ -162,10 +230,5 @@
       console.error(e);
       toast.clientError();
     }
-  }
-
-  function cancelSelection() {
-    selecting.value = false;
-    selected.value = [];
   }
 </script>

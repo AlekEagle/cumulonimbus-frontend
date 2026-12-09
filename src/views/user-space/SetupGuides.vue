@@ -1,8 +1,4 @@
 <template>
-  <div class="header-container">
-    <h2>Setup Guides</h2>
-    <BackButton fallback="/dashboard" />
-  </div>
   <Paginator
     v-model="page"
     @page-change="fetchInstructions"
@@ -11,7 +7,11 @@
   >
     <template v-if="!instructions.loading">
       <template v-if="!instructions.errored">
-        <ListView v-if="instructions.data && instructions.data.count > 0">
+        <ListView
+          v-if="instructions.data && instructions.data.count > 0"
+          grow
+          padding
+        >
           <ListItem
             v-for="instruction in instructions.data.items"
             :key="instruction.id"
@@ -46,7 +46,6 @@
 
 <script lang="ts" setup>
   // Vue Components
-  import BackButton from '&/BackButton.vue';
   import ListView from '&/ListView.vue';
   import ListItem from '&/ListItem.vue';
   import ListColumn from '&/ListColumn.vue';
@@ -79,34 +78,14 @@
     }
   }
 
-  onMounted(() => fetchInstructions());
+  onMounted(() => {
+    if (!instructions.data || page.value !== instructions.page)
+      fetchInstructions();
+  });
 </script>
 
 <style scoped>
-  .list-view {
-    width: stretch;
-    padding: 0 5rem;
-  }
-
-  @media (max-width: 768px) {
-    .list-view {
-      padding: 0 1rem;
-    }
-  }
-
   .list-item {
-    cursor: pointer;
     padding: 1rem 0;
-    overflow: hidden;
-    transition: background var(--theme-switch-time) ease;
-  }
-
-  .list-item:hover,
-  .list-item:focus-visible {
-    background: var(--look-page-card);
-  }
-
-  .header-container {
-    text-align: center;
   }
 </style>

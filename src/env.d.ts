@@ -24,6 +24,7 @@ declare module 'vue-router' {
     header?: {
       title: string;
       subtitle?: string;
+      backButton?: string;
     };
   }
 }
