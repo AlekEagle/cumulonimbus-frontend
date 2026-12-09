@@ -236,3 +236,10 @@
     }
   }
 </script>
+
+<style scoped>
+  span.list-button.delete {
+    background-color: var(--look-dangerous-text);
+    mask: url('!/images/close.svg') center / contain no-repeat;
+  }
+</style>

@@ -1,6 +1,5 @@
 <template>
   <div class="header-container">
-    <BackButton fallback="/staff" />
     <button @click="restoreModal?.show()">Restore Endpoints</button>
   </div>
 
@@ -84,7 +83,6 @@
 
 <script lang="ts" setup>
   // Vue Components
-  import BackButton from '&/BackButton.vue';
   import Code from '&/Code.vue';
   import FormModal from '&/FormModal.vue';
   import LoadingMessage from '&/LoadingMessage.vue';
