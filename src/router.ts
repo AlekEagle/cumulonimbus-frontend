@@ -77,6 +77,15 @@ export const router = createRouter({
       },
       meta: {},
     },
+    // Reset Password page route
+    {
+      path: '/auth/reset-password',
+      name: 'reset-password',
+      components: {
+        header: () => import('@/views/ResetPassword.vue'),
+      },
+      meta: {},
+    },
     // Email Verification page route
     {
       path: '/verify',

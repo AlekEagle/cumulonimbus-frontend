@@ -59,6 +59,7 @@
         src="!/images/bank.webp"
         alt=""
         decoding="async"
+        fetchpriority="high"
       />
     </Transition>
     <Transition name="bank-fade">

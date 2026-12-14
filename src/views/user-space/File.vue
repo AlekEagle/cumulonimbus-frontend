@@ -12,7 +12,7 @@
         </a>
         <button
           title="Share"
-          @click="onShare"
+          @click="onShare(false)"
           :disabled="file.loading || file.errored"
         >
           Share
@@ -60,6 +60,12 @@
                       @click="editFileExtensionModal!.show()"
                     >
                       edit extension
+                    </button>
+                    <button
+                      aria-label="Copy the file's URL"
+                      @click="onShare(true)"
+                    >
+                      copy url
                     </button>
                   </template>
                   <template #default>
@@ -330,8 +336,8 @@
     }
   }
 
-  async function onShare() {
-    if (shareIsSupported) {
+  async function onShare(forceClipboard: boolean) {
+    if (shareIsSupported && !forceClipboard) {
       await share({
         title: 'Cumulonimbus',
         text: 'Check out this file on Cumulonimbus, an open-source cloud hosting platform!',

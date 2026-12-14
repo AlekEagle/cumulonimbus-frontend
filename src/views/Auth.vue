@@ -38,6 +38,14 @@
           :disabled="processing"
           v-text="processing ? 'Logging in...' : 'Login'"
         />
+        <br />
+        <button
+          type="button"
+          :disabled="processing"
+          @click.prevent.stop="resetPasswordModal!.show()"
+        >
+          Forgot Password?
+        </button>
       </Form>
     </template>
     <template v-else-if="action === 'register'">
@@ -93,11 +101,33 @@
       <h1>How</h1>
     </template>
   </EmphasizedBox>
+  <FormModal
+    ref="resetPasswordModal"
+    @submit="requestPasswordReset"
+    close-on-submit
+    title="Forgot Password?"
+    confirm-button="Reset Please!"
+    :disabled="processing"
+  >
+    <p>
+      Enter your username to request a password reset. You will receive an email
+      with further instructions.
+    </p>
+    <input
+      type="text"
+      placeholder="Username"
+      autocomplete="username"
+      :disabled="processing"
+      name="username"
+      required
+    />
+  </FormModal>
 </template>
 
 <script lang="ts" setup>
   // Vue Components
   import Checkmark from '&/Checkmark.vue';
+  import FormModal from '&/FormModal.vue';
   import EmphasizedBox from '&/EmphasizedBox.vue';
   import Form from '&/Form.vue';
 
@@ -105,7 +135,7 @@
   // No In-House Modules to import here.
 
   // Store Modules
-  import { toastStore } from '$/toast.js';
+  import { toastStore, ToastType } from '$/toast.js';
   import { userStore } from '$/user.js';
 
   // External Modules
@@ -117,7 +147,8 @@
     route = useRoute(),
     action = ref<'login' | 'register'>('login'),
     processing = ref(false),
-    toast = toastStore();
+    toast = toastStore(),
+    resetPasswordModal = ref<InstanceType<typeof FormModal>>();
 
   async function toggleState() {
     switch (action.value) {
@@ -228,6 +259,20 @@
         data.remember,
       );
       if (res) await redirect();
+    } finally {
+      processing.value = false;
+    }
+  }
+
+  async function requestPasswordReset({ username }: { username: string }) {
+    processing.value = true;
+    try {
+      const res = await user.requestPasswordReset(username);
+      if (res)
+        toast.show('Password reset requested successfully!', ToastType.SUCCESS);
+    } catch (error) {
+      console.error(error);
+      toast.show('Failed to request password reset.', ToastType.ERROR);
     } finally {
       processing.value = false;
     }

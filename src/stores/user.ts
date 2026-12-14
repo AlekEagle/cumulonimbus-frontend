@@ -259,7 +259,9 @@ export const userStore = defineStore('user', () => {
             return true;
           } catch (error) {
             // Pass our error to the default error handler and check if it was handled.
-            switch (await defaultErrorHandler(error, router)) {
+            switch (
+              await defaultErrorHandler(error, router, ['BODY_TOO_LARGE_ERROR'])
+            ) {
               case 'OK':
                 // If the error was handled, return false.
                 return false;
@@ -270,6 +272,9 @@ export const userStore = defineStore('user', () => {
                       "I can't find anyone with that username!",
                       ToastType.WARNING,
                     );
+                    return false;
+                  case 'BODY_TOO_LARGE_ERROR':
+                    toast.show('Your password is too long!', ToastType.WARNING);
                     return false;
                   default:
                     // If it still wasn't handled, throw the error.
@@ -339,7 +344,9 @@ export const userStore = defineStore('user', () => {
       return true;
     } catch (error) {
       // Pass our error to the default error handler and check if it was handled.
-      switch (await defaultErrorHandler(error, router)) {
+      switch (
+        await defaultErrorHandler(error, router, ['BODY_TOO_LARGE_ERROR'])
+      ) {
         case 'OK':
           // If the error was handled, return false.
           return false;
@@ -357,6 +364,12 @@ export const userStore = defineStore('user', () => {
               return false;
             case 'INVALID_EMAIL_ERROR':
               toast.show('Invalid email!', ToastType.ERROR);
+              return false;
+            case 'BODY_TOO_LARGE_ERROR':
+              toast.show(
+                'Your password is too long, please choose a shorter one.',
+                ToastType.WARNING,
+              );
               return false;
             default:
               // If it still wasn't handled, throw the error.
@@ -430,6 +443,74 @@ export const userStore = defineStore('user', () => {
     }
   }
 
+  async function requestPasswordReset(username: string): Promise<boolean> {
+    try {
+      const res = await Cumulonimbus.requestPasswordReset(
+        username,
+        cumulonimbusOptions,
+      );
+      if (res.code === 'SEND_PASSWORD_RESET_SUCCESS') return true;
+      return false;
+    } catch (error) {
+      switch (await defaultErrorHandler(error, router)) {
+        case 'OK':
+          return false;
+        case 'NOT_HANDLED':
+          switch ((error as Cumulonimbus.ResponseError).code) {
+            case 'INVALID_USER_ERROR':
+              toast.show("There's nobody with that username!", ToastType.ERROR);
+              return false;
+            case 'INVALID_USERNAME_ERROR':
+              toast.show("That username isn't valid.", ToastType.ERROR);
+              return false;
+          }
+        case 'NOT_RESPONSE_ERROR':
+        default:
+          throw error;
+      }
+    }
+  }
+
+  async function performPasswordReset(
+    token: string,
+    password: string,
+  ): Promise<boolean> {
+    try {
+      const res = await Cumulonimbus.passwordReset(
+        token,
+        password,
+        cumulonimbusOptions,
+      );
+      if (res.code === 'PASSWORD_RESET_SUCCESS') return true;
+      return false;
+    } catch (error) {
+      switch (
+        await defaultErrorHandler(error, router, ['BODY_TOO_LARGE_ERROR'])
+      ) {
+        case 'OK':
+          return false;
+        case 'NOT_HANDLED':
+          switch ((error as Cumulonimbus.ResponseError).code) {
+            case 'INVALID_VERIFICATION_TOKEN_ERROR':
+              toast.show(
+                'This password reset token expired or has already been used.',
+                ToastType.ERROR,
+              );
+              return false;
+            case 'BODY_TOO_LARGE_ERROR':
+              toast.show(
+                'Your password is too long, please choose a shorter one.',
+                ToastType.WARNING,
+              );
+              return false;
+          }
+        case 'NOT_RESPONSE_ERROR':
+        default:
+          throw error;
+      }
+    }
+  }
+
   // Restore the client from a stored session and rehydrate the user information. (Internal use only, a similarly named public function exists for external use)
   async function __rehydrate(): Promise<boolean> {
     try {
@@ -483,6 +564,7 @@ export const userStore = defineStore('user', () => {
   }
 
   // --- Account Switching ---
+
   // Switch to a different account.
   async function switchAccount(username: string): Promise<boolean> {
     // If the requested account is already the current account, return true to signify success.
@@ -1202,8 +1284,10 @@ export const userStore = defineStore('user', () => {
     removeAccount,
     markAccountExpired,
     login,
-    logout,
     register,
+    logout,
+    requestPasswordReset,
+    performPasswordReset,
     rehydrate,
     switchAccount,
     changeUsername,
