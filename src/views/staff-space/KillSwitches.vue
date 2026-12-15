@@ -7,15 +7,23 @@
     <template v-if="killSwitches.data">
       <Switch
         v-for="sw in killSwitches.data.items"
-        :title="`Endpoints guarded by ${sw.name} are ${
-          sw.state ? 'not' : 'currently'
-        } available.`"
+        :title="`Endpoints guarded by ${sw.name
+          .toLowerCase()
+          .split('_')
+          .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+          .join(' ')} are ${sw.state ? 'not' : 'currently'} available.`"
         @defer="
           (event, cancelDefer) => handleKillSwitchToggle(sw, event, cancelDefer)
         "
         :checked="!sw.state"
       >
-        {{ sw.name }}
+        {{
+          sw.name
+            .toLowerCase()
+            .split('_')
+            .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+            .join(' ')
+        }}
       </Switch>
     </template>
     <LoadingMessage spinner v-else />
@@ -23,16 +31,14 @@
 
   <FormModal
     ref="formModal"
-    :title="`${selectedKillSwitch?.state ? 'Enable' : 'Disable'} ${
-      selectedKillSwitch?.name
-    }?`"
+    title="Toggle KillSwitch?"
     :disabled="killSwitches.loading"
     @submit="commitKillSwitchToggle"
     @cancel="cancelKillSwitchToggle"
   >
     <p>
       {{ selectedKillSwitch?.state ? 'Enabling' : 'Disabling' }}
-      <Code :raw-text="selectedKillSwitch?.name" inline /> will
+      <Code :raw-text="selectedKillSwitchFriendlyName" inline /> will
       {{ selectedKillSwitch?.state ? 'ENABLE' : 'DISABLE' }} all endpoints
       guarded by it for standard users.
     </p>
@@ -98,12 +104,20 @@
   import { toastStore } from '$/toast.js';
 
   // External Modules
-  import { ref, onMounted } from 'vue';
+  import { ref, computed, onMounted } from 'vue';
 
   const killSwitches = killSwitchesStore(),
     toast = toastStore(),
     user = userStore(),
     selectedKillSwitch = ref<Cumulonimbus.Data.KillSwitch | null>(null),
+    selectedKillSwitchFriendlyName = computed(
+      () =>
+        selectedKillSwitch.value?.name
+          .toLowerCase()
+          .split('_')
+          .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+          .join(' ') ?? '',
+    ),
     cancelDeferFunc = ref<() => void>(),
     formModal = ref<InstanceType<typeof FormModal>>(),
     restoreModal = ref<InstanceType<typeof FormModal>>();
