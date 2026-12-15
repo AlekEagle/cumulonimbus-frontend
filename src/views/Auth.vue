@@ -20,6 +20,8 @@
           autocomplete="username"
           :disabled="processing"
           name="username"
+          :value.attr="route.query.username"
+          :autofocus="!route.query.username"
         />
         <br />
         <input
@@ -28,6 +30,7 @@
           autocomplete="current-password"
           :disabled="processing"
           name="password"
+          :autofocus="!!route.query.username"
         />
         <br />
         <Checkmark :disabled="processing" name="remember">
@@ -42,7 +45,7 @@
         <button
           type="button"
           :disabled="processing"
-          @click.prevent.stop="resetPasswordModal!.show()"
+          @click.prevent.stop="showPasswordResetModal()"
         >
           Forgot Password?
         </button>
@@ -56,6 +59,8 @@
           autocomplete="username"
           :disabled="processing"
           name="username"
+          :value.attr="route.query.username"
+          :autofocus="!route.query.username"
         />
         <br />
         <input
@@ -64,6 +69,7 @@
           autocomplete="email"
           :disabled="processing"
           name="email"
+          :autofocus="!!route.query.username"
         />
         <br />
         <input
@@ -119,6 +125,8 @@
       :disabled="processing"
       name="username"
       required
+      :value="route.query.username"
+      ref="pwResetUsername"
     />
   </FormModal>
 </template>
@@ -147,7 +155,8 @@
     action = ref<'login' | 'register'>('login'),
     processing = ref(false),
     toast = toastStore(),
-    resetPasswordModal = ref<InstanceType<typeof FormModal>>();
+    resetPasswordModal = ref<InstanceType<typeof FormModal>>(),
+    pwResetUsername = ref<HTMLInputElement>();
 
   async function toggleState() {
     switch (action.value) {
@@ -175,9 +184,6 @@
     }
 
     if (route.query.username) {
-      document.querySelector<HTMLInputElement>(
-        'input[name="username"]',
-      )!.value = route.query.username as string;
       document
         .querySelector<HTMLInputElement>(
           `input[name="${action.value === 'login' ? 'password' : 'email'}"]`,
@@ -215,18 +221,6 @@
         ...route,
         hash: '#login',
       });
-    }
-    if (route.query.username) {
-      document.querySelector<HTMLInputElement>(
-        'input[name="username"]',
-      )!.value = route.query.username as string;
-      document
-        .querySelector<HTMLInputElement>('input[name="password"]')!
-        .focus();
-    } else {
-      document
-        .querySelector<HTMLInputElement>('input[name="username"]')!
-        .focus();
     }
   }
 
@@ -267,6 +261,12 @@
     } finally {
       processing.value = false;
     }
+  }
+
+  async function showPasswordResetModal() {
+    (document.activeElement as HTMLElement)?.blur();
+    await resetPasswordModal.value?.show();
+    if (!route.query.username) pwResetUsername.value?.focus();
   }
 
   async function requestPasswordReset({ username }: { username: string }) {

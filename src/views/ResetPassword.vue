@@ -5,15 +5,17 @@
         type="text"
         name="username"
         autocomplete="username"
-        hidden
-        :value="route.query.username"
+        readonly
+        :value.attr="route.query.username"
       />
+      <br />
       <input
         type="password"
         name="password"
         autocomplete="new-password"
         placeholder="New Password"
         required
+        autofocus
       />
       <br />
       <input
