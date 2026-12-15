@@ -37,17 +37,27 @@
     destructionTimer = ref<ReturnType<typeof setTimeout> | undefined>(
       undefined,
     ),
+    // When the rate limit resets, anchored to when the toast was shown
+    resetDate = computed(() => {
+      const t = toast.value;
+      if (t && 'cRE' in t && t.cRE?.ratelimit && t.createdAt > 0)
+        return addSeconds(new Date(t.createdAt), t.cRE.ratelimit.retryAfter!);
+      return null;
+    }),
+    // Ticks every second; created once at setup so its interval is cleaned up on unmount
+    resetTimeString = useTimeString(resetDate, 1000),
     displayedText = computed(() => {
       const t = toast.value;
 
       if ('cRE' in t! && t.cRE?.ratelimit) {
-        const resetDate = addSeconds(new Date(), t.cRE.ratelimit.retryAfter!);
+        // Read the ticking string first so this recomputes every second
+        const timeString = resetTimeString.value;
 
-        const toTimeString = useTimeString(ref(resetDate), 1000);
-
-        return toTimeString.value === 'Now'
+        return !resetDate.value ||
+          timeString === 'Now' ||
+          Date.now() >= resetDate.value.getTime()
           ? 'Go ahead and try again now!'
-          : `You are being rate limited! Please wait ${toTimeString.value} before trying again.`;
+          : `You are being rate limited! Please wait ${timeString} before trying again.`;
       } else if ('text' in t!) {
         return t.text;
       } else {
