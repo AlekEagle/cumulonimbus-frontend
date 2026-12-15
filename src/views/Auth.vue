@@ -104,7 +104,6 @@
   <FormModal
     ref="resetPasswordModal"
     @submit="requestPasswordReset"
-    close-on-submit
     title="Forgot Password?"
     confirm-button="Reset Please!"
     :disabled="processing"
@@ -199,11 +198,17 @@
   }
 
   async function mounted() {
-    // if (user.loggedIn) await redirect();
     if (route.hash === '#register') {
       action.value = 'register';
     } else if (route.hash === '#login') {
       action.value = 'login';
+    } else if (route.hash === '#reset-password') {
+      action.value = 'login';
+      resetPasswordModal.value?.show();
+      router.replace({
+        ...route,
+        hash: '#login',
+      });
     } else {
       action.value = 'login';
       router.replace({
@@ -268,8 +273,10 @@
     processing.value = true;
     try {
       const res = await user.requestPasswordReset(username);
-      if (res)
+      if (res) {
         toast.show('Password reset requested successfully!', ToastType.SUCCESS);
+        resetPasswordModal.value?.hide();
+      }
     } catch (error) {
       console.error(error);
       toast.show('Failed to request password reset.', ToastType.ERROR);

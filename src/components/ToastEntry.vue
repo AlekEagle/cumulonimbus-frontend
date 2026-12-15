@@ -41,7 +41,7 @@
       const t = toast.value;
 
       if ('cRE' in t! && t.cRE?.ratelimit) {
-        const resetDate = addSeconds(new Date(), t.cRE.ratelimit.reset);
+        const resetDate = addSeconds(new Date(), t.cRE.ratelimit.retryAfter!);
 
         const toTimeString = useTimeString(ref(resetDate), 1000);
 
