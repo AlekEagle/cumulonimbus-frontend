@@ -3,7 +3,7 @@
   "private": true,
   "version": "5.0.2",
   "type": "module",
-  "license": "GNU-GPL-3.0",
+  "license": "GPL-3.0-only",
   "scripts": {
     "live-prod": "vite --host --port 6173 -c vite.config.ts",
     "live-ptb": "vite --host --port 4173 -c vite.config.ptb.ts",
