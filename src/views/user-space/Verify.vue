@@ -16,6 +16,7 @@
 
   // In-House Modules
   import { wait } from '#/wait.js';
+  import parseHash from '#/parseHash.js';
 
   // Store Modules
   import { userStore } from '$/user.js';
@@ -31,8 +32,9 @@
   onMounted(verifyEmail);
 
   async function verifyEmail() {
-    const token = router.currentRoute.value.query.token;
-    if (Array.isArray(token) || !token) {
+    const hash = parseHash();
+    const token = hash.token;
+    if (!token) {
       statusText.value = 'Your verification link is invalid!';
       return await returnToDashboard();
     }

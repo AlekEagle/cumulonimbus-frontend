@@ -83,17 +83,19 @@
     confirm-button="Delete"
     @submit="showDeleteModal"
   >
-    <code v-text="domains.selectedDomain!.id" />
+    <Code inline :raw-text="domains.selectedDomain!.id" />
     <p>
       Created at:
-      <code
-        v-text="toDateString(new Date(domains.selectedDomain!.createdAt))"
+      <Code
+        inline
+        :raw-text="toDateString(new Date(domains.selectedDomain!.createdAt))"
       />
     </p>
     <p>
       Last updated at:
-      <code
-        v-text="toDateString(new Date(domains.selectedDomain!.updatedAt))"
+      <Code
+        inline
+        :raw-text="toDateString(new Date(domains.selectedDomain!.updatedAt))"
       />
     </p>
     <p>
@@ -117,7 +119,7 @@
   >
     <p
       >Are you sure you want to delete
-      <code v-text="domains.selectedDomain!.id" />?</p
+      <Code inline :raw-text="domains.selectedDomain!.id" />?</p
     >
     <p>All users using it will have their domain selection reset to default.</p>
   </ConfirmModal>
@@ -143,6 +145,7 @@
 
 <script lang="ts" setup>
   // Vue Components
+  import Code from '&/Code.vue';
   import Checkmark from '&/Checkmark.vue';
   import ConfirmModal from '&/ConfirmModal.vue';
   import FormModal from '&/FormModal.vue';

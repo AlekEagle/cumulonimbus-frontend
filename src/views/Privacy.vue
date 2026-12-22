@@ -18,10 +18,10 @@
         <strong>
           This document describes the policies and procedures on collection,
           use, and disclosure of Your information when using Cumulonimbus (which
-          from here on out may be referred to as <code>We</code>,
-          <code>Us</code>, <code>Our</code>, and/or <code>the Service</code>),
-          and informs You of Your privacy rights and how You are protected by
-          the law.
+          from here on out may be referred to as <Code inline>We</Code>,
+          <Code inline>Us</Code>, <Code inline>Our</Code>, and/or
+          <Code inline>the Service</Code>), and informs You of Your privacy
+          rights and how You are protected by the law.
         </strong>
       </p>
       <p>
@@ -79,17 +79,17 @@
       <ul>
         <li>Your IP address</li>
         <li>
-          The type of request being made (e.g. <code>GET</code>,
-          <code>POST</code>, <code>DELETE</code>, etc.)
+          The type of request being made (e.g. <Code inline>GET</Code>,
+          <Code inline>POST</Code>, <Code inline>DELETE</Code>, etc.)
         </li>
-        <li>The request URI (e.g. <code>/hello/world.png</code>)</li>
+        <li>The request URI (e.g. <Code inline>/hello/world.png</Code>)</li>
         <li>
           The HTTP version used to make the request (e.g.
-          <code>HTTP/1.1</code>)
+          <Code inline>HTTP/1.1</Code>)
         </li>
         <li>
-          The response status code (e.g. <code>200 OK</code>,
-          <code>404 Not Found</code>, etc.)
+          The response status code (e.g. <Code inline>200 OK</Code>,
+          <Code inline>404 Not Found</Code>, etc.)
         </li>
         <li> The length of the response sent back to you in bytes </li>
         <li> The referring website, if any </li>
@@ -151,6 +151,20 @@
     >
   </div>
 </template>
+
+<script lang="ts" setup>
+  // Vue Components
+  import Code from '&/Code.vue';
+
+  // In-House Modules
+  // No In-House Modules to import here.
+
+  // Store Modules
+  // No Store Modules to import here.
+
+  // External Modules
+  // No External Modules to import here.
+</script>
 
 <style scoped>
   p {

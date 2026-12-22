@@ -273,6 +273,12 @@ export const userStore = defineStore('user', () => {
                       ToastType.WARNING,
                     );
                     return false;
+                  case 'PASSWORD_RESET_REQUIRED_ERROR':
+                    toast.show(
+                      'Your account is locked and requires a password reset.',
+                      ToastType.WARNING,
+                    );
+                    return false;
                   case 'BODY_TOO_LARGE_ERROR':
                     toast.show('Your password is too long!', ToastType.WARNING);
                     return false;
@@ -291,6 +297,12 @@ export const userStore = defineStore('user', () => {
             case 'INVALID_USER_ERROR':
               toast.show(
                 "I can't find anyone with that username!",
+                ToastType.WARNING,
+              );
+              return false;
+            case 'PASSWORD_RESET_REQUIRED_ERROR':
+              toast.show(
+                'Your account is locked and requires a password reset.',
                 ToastType.WARNING,
               );
               return false;
@@ -474,11 +486,13 @@ export const userStore = defineStore('user', () => {
   async function performPasswordReset(
     token: string,
     password: string,
+    revokeSessions: boolean,
   ): Promise<boolean> {
     try {
       const res = await Cumulonimbus.passwordReset(
         token,
         password,
+        revokeSessions,
         cumulonimbusOptions,
       );
       if (res.code === 'PASSWORD_RESET_SUCCESS') return true;
@@ -501,6 +515,66 @@ export const userStore = defineStore('user', () => {
               toast.show(
                 'Your password is too long, please choose a shorter one.',
                 ToastType.WARNING,
+              );
+              return false;
+          }
+        case 'NOT_RESPONSE_ERROR':
+        default:
+          throw error;
+      }
+    }
+  }
+
+  async function lockdownAccount(token: string): Promise<boolean> {
+    try {
+      const res = await Cumulonimbus.accountLockdown(
+        token,
+        cumulonimbusOptions,
+      );
+      if (res.code === 'ACCOUNT_LOCKDOWN_SUCCESS') return true;
+      return false;
+    } catch (error) {
+      switch (await defaultErrorHandler(error, router)) {
+        case 'OK':
+          return false;
+        case 'NOT_HANDLED':
+          switch ((error as Cumulonimbus.ResponseError).code) {
+            case 'INVALID_VERIFICATION_TOKEN_ERROR':
+              toast.show(
+                'This account lockdown token expired or has already been used.',
+                ToastType.ERROR,
+              );
+              return false;
+          }
+        case 'NOT_RESPONSE_ERROR':
+        default:
+          throw error;
+      }
+    }
+  }
+
+  async function rollbackAccount(
+    token: string,
+    alsoLockdown: boolean,
+  ): Promise<boolean> {
+    try {
+      const res = await Cumulonimbus.accountRollback(
+        token,
+        alsoLockdown,
+        cumulonimbusOptions,
+      );
+      if (res.code === 'ACCOUNT_ROLLBACK_SUCCESS') return true;
+      return false;
+    } catch (error) {
+      switch (await defaultErrorHandler(error, router)) {
+        case 'OK':
+          return false;
+        case 'NOT_HANDLED':
+          switch ((error as Cumulonimbus.ResponseError).code) {
+            case 'INVALID_VERIFICATION_TOKEN_ERROR':
+              toast.show(
+                'This account rollback token expired or has already been used.',
+                ToastType.ERROR,
               );
               return false;
           }
@@ -681,6 +755,12 @@ export const userStore = defineStore('user', () => {
             account.value!.user = (
               await client.value!.editSelfUsername(username, SFR)
             ).result;
+            // Update saved account information with the new username.
+            accounts.value[account.value!.user.username] =
+              accounts.value[oldUsername];
+            delete accounts.value[oldUsername];
+            // Update the selected user to the new username.
+            selectedUser.value = account.value!.user.username;
             // If nothing went wrong:
             // Return true to signify success.
             return true;
@@ -1225,6 +1305,42 @@ export const userStore = defineStore('user', () => {
     }
   }
 
+  // Enable or disable a single notification preference of the current account.
+  async function setNotificationPreference(
+    preference: Cumulonimbus.NotificationPreferenceFlags,
+    enabled: boolean,
+  ): Promise<boolean> {
+    // Set the loading state.
+    loading.value = true;
+    // Try to update the notification preference.
+    try {
+      // Enable or disable the notification preference.
+      account.value!.user = (
+        await (enabled
+          ? client.value!.enableSelfNotificationPreference(preference)
+          : client.value!.disableSelfNotificationPreference(preference))
+      ).result;
+      // If nothing went wrong:
+      // Return true to signify success.
+      return true;
+    } catch (error) {
+      // Pass our error to the default error handler and check if it was handled.
+      switch (await defaultErrorHandler(error, router)) {
+        case 'OK':
+          // If the error was handled, return false.
+          return false;
+        case 'NOT_HANDLED':
+        case 'NOT_RESPONSE_ERROR':
+        default:
+          // If the error wasn't handled, throw it.
+          throw error;
+      }
+    } finally {
+      // Reset the loading state.
+      loading.value = false;
+    }
+  }
+
   // Manually refetch account data
   // session data doesn't change unless the session expires
   // but we fetch it on a login so we won't here.
@@ -1288,6 +1404,8 @@ export const userStore = defineStore('user', () => {
     logout,
     requestPasswordReset,
     performPasswordReset,
+    lockdownAccount,
+    rollbackAccount,
     rehydrate,
     switchAccount,
     changeUsername,
@@ -1296,6 +1414,7 @@ export const userStore = defineStore('user', () => {
     resendVerificationEmail,
     changePassword,
     changeDomain,
+    setNotificationPreference,
     revokeSessions,
     deleteFiles,
     deleteAccount,

@@ -135,7 +135,8 @@
   >
     <p>
       Are you sure you want to delete the second factor
-      <code v-text="selectedFactor?.name" />? This action cannot be undone.
+      <Code inline :raw-text="selectedFactor?.name" />? This action cannot be
+      undone.
     </p>
 
     <input
@@ -162,8 +163,8 @@
   >
     <p>
       Are you sure you want to delete these
-      <code v-text="selected.length" /> second factors? This action cannot be
-      undone.
+      <Code inline>{{ selected.length }}</Code> second factors? This action
+      cannot be undone.
     </p>
 
     <input
@@ -334,7 +335,7 @@
       will not be able to view these codes again.
     </p>
 
-    <pre><code v-text="registrationCompleteData!.codes!.join('\n')" /></pre>
+    <Code :raw-text="registrationCompleteData!.codes!.join('\n')" />
     <template #footer>
       <button @click="closeBackupCodesModal">Close</button>
       <button @click="saveBackupCodes">Save</button>

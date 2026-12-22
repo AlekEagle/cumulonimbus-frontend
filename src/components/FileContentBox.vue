@@ -47,7 +47,7 @@
           >Friendly File Name That is Long Enough to Overflow Hopefully</p
         >
         <p class="file-content-box-secondary-text">
-          Saved As: <code>abc.xyz</code>
+          Saved As: <Code inline>abc.xyz</Code>
         </p>
       </template>
       <template v-else>
@@ -57,7 +57,7 @@
           v-text="file?.name ?? file?.id ?? 'No File Loaded'"
         />
         <p class="file-content-box-secondary-text">
-          Saved As: <code v-text="file?.id ?? 'No File Loaded'" />
+          Saved As: <Code inline :raw-text="file?.id ?? 'No File Loaded'" />
         </p>
       </template>
     </div>
@@ -72,6 +72,7 @@
 
 <script setup lang="ts">
   // Vue Components
+  import Code from '&/Code.vue';
   import LoadingSpinner from '&/LoadingSpinner.vue';
   import Checkmark from '&/Checkmark.vue';
 

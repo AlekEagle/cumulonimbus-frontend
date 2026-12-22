@@ -45,7 +45,7 @@
   >
     <p>
       Are you sure you want to remove the account
-      <code v-text="selectedAccount" />?
+      <Code inline>{{ selectedAccount }}</Code>?
     </p>
     <p>You'll have to enter your username and password again.</p>
   </ConfirmModal>
@@ -53,6 +53,7 @@
 
 <script lang="ts" setup>
   // Vue Components
+  import Code from '&/Code.vue';
   import ConfirmModal from '&/ConfirmModal.vue';
   import EmphasizedBox from '&/EmphasizedBox.vue';
   import LoadingMessage from '&/LoadingMessage.vue';

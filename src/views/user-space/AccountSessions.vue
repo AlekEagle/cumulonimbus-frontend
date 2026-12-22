@@ -122,7 +122,7 @@
         <p>
           <strong>Permissions:</strong>
         </p>
-        <code v-text="selectedSessionPermissions.join('\n')" />
+        <Code inline :raw-text="selectedSessionPermissions.join('\n')" />
         <br />
       </template>
       <button @click="startRenameSession">Rename this Session</button>
@@ -138,7 +138,7 @@
   >
     <p>
       Enter a new name for
-      <code v-text="selectedSession ? selectedSession.name : ''" />
+      <Code inline :raw-text="selectedSession ? selectedSession.name : ''" />
     </p>
     <input
       type="text"

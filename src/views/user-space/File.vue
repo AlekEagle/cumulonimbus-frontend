@@ -116,7 +116,10 @@
     :disabled="file.loading"
   >
     <p>Are you sure you want to delete this file?</p>
-    <p><code v-text="filename" /> will be lost forever! (A long time!)</p>
+    <p
+      ><Code inline :raw-text="filename" /> will be lost forever! (A long
+      time!)</p
+    >
   </ConfirmModal>
   <FormModal
     ref="renameFileModal"

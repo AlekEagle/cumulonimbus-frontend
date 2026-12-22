@@ -8,6 +8,13 @@
         >
           Display Preferences
         </button>
+        <button
+          title="Choose which emails Cumulonimbus sends you."
+          @click="emailPrefsModal!.show()"
+        >
+          Email Preferences
+        </button>
+
         <RouterButton
           to="/dashboard/account/sessions"
           title="Look at what devices you have signed in."
@@ -338,6 +345,20 @@
       :disabled="user.loading"
     />
   </FormModal>
+  <Modal dismissible title="Email Preferences" ref="emailPrefsModal">
+    <p>Choose which emails Cumulonimbus sends you.</p>
+    <br />
+    <Switch
+      v-for="pref in emailPreferences"
+      :key="pref.flag"
+      :title="pref.description"
+      :checked="isEmailPreferenceEnabled(pref.flag)"
+      :disabled="updatingEmailPreference"
+      @defer="(_, cancelDefer) => toggleEmailPreference(pref.flag, cancelDefer)"
+    >
+      {{ pref.label }}
+    </Switch>
+  </Modal>
 </template>
 
 <script lang="ts" setup>
@@ -356,6 +377,7 @@
   // In-House Modules
   import toDateString from '#/toDateString.js';
   import toLogin from '#/toLogin.js';
+  import Cumulonimbus from 'cumulonimbus-wrapper';
 
   // Store Modules
   import { displayPrefStore } from '$/displayPref.js';
@@ -372,6 +394,7 @@
     displayPref = displayPrefStore(),
     displayPrefsModal = ref<InstanceType<typeof Modal>>(),
     domainModal = ref<InstanceType<typeof DomainModal>>(),
+    emailPrefsModal = ref<InstanceType<typeof Modal>>(),
     emailFormModal = ref<InstanceType<typeof FormModal>>(),
     passwordFormModal = ref<InstanceType<typeof FormModal>>(),
     resendVerificationEmailModal = ref<InstanceType<typeof ConfirmModal>>(),
@@ -380,16 +403,103 @@
     user = userStore(),
     usernameFormModal = ref<InstanceType<typeof FormModal>>();
 
+  const emailPreferences = [
+      {
+        flag: Cumulonimbus.NotificationPreferenceFlags.NEW_LOGIN,
+        label: 'New Login',
+        description:
+          'Receive an email when a new login to your account is detected.',
+      },
+      {
+        flag: Cumulonimbus.NotificationPreferenceFlags.NEW_SCOPED_SESSION,
+        label: 'New Scoped Session',
+        description:
+          'Receive an email when a new scoped session is created for your account.',
+      },
+      {
+        flag: Cumulonimbus.NotificationPreferenceFlags.NEW_SECOND_FACTOR,
+        label: 'New Second Factor',
+        description:
+          'Receive an email when a new second factor is added to your account.',
+      },
+      {
+        flag: Cumulonimbus.NotificationPreferenceFlags.DELETED_SECOND_FACTOR,
+        label: 'Deleted Second Factor',
+        description:
+          'Receive an email when a second factor is deleted from your account.',
+      },
+      {
+        flag: Cumulonimbus.NotificationPreferenceFlags.NEW_BACKUP_CODES,
+        label: 'New Backup Codes',
+        description:
+          'Receive an email when new backup codes are generated for your account.',
+      },
+      {
+        flag: Cumulonimbus.NotificationPreferenceFlags.PASSWORD_RESET_REQUEST,
+        label: 'Password Reset Request',
+        description:
+          'Receive an email when a password reset is requested for your account. Disabling this will disable password reset requests unless your account is in lockdown.',
+      },
+      {
+        flag: Cumulonimbus.NotificationPreferenceFlags.USERNAME_CHANGED,
+        label: 'Username Changed',
+        description: 'Receive an email when your username is changed.',
+      },
+      {
+        flag: Cumulonimbus.NotificationPreferenceFlags.EMAIL_CHANGED,
+        label: 'Email Changed',
+        description:
+          'Receive an email at your old email address when your email address is changed.',
+      },
+      {
+        flag: Cumulonimbus.NotificationPreferenceFlags.PASSWORD_CHANGED,
+        label: 'Password Changed',
+        description: 'Receive an email when your password is changed.',
+      },
+    ],
+    // Prevents rapid toggles from racing each other.
+    updatingEmailPreference = ref(false);
+
+  function isEmailPreferenceEnabled(
+    flag: Cumulonimbus.NotificationPreferenceFlags,
+  ): boolean {
+    // Accounts cached before notification preferences existed default to all enabled.
+    return (
+      ((user.account?.user.notificationPreferences ?? 511) & flag) === flag
+    );
+  }
+
+  async function toggleEmailPreference(
+    flag: Cumulonimbus.NotificationPreferenceFlags,
+    cancelDefer: () => void,
+  ) {
+    if (updatingEmailPreference.value) {
+      cancelDefer();
+      return;
+    }
+    updatingEmailPreference.value = true;
+    try {
+      const res = await user.setNotificationPreference(
+        flag,
+        !isEmailPreferenceEnabled(flag),
+      );
+      // On failure the stored preference is unchanged, so revert the switch.
+      if (!res) cancelDefer();
+    } catch (error) {
+      console.error(error);
+      toast.clientError();
+      cancelDefer();
+    } finally {
+      updatingEmailPreference.value = false;
+    }
+  }
+
   async function updateUsername(data: { username: string; password: string }) {
-    const oldUsername = user.account!.user.username;
     try {
       const res = await user.changeUsername(data.username, data.password);
       if (res) {
-        const token = user.accounts[oldUsername]!;
-        delete user.accounts[oldUsername];
-        user.accounts[data.username] = token;
         usernameFormModal.value!.hide();
-      } else toast.genericError();
+      }
     } catch (error) {
       console.error(error);
       toast.clientError();

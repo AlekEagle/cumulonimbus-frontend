@@ -47,7 +47,7 @@
           :disabled="processing"
           @click.prevent.stop="showPasswordResetModal()"
         >
-          Forgot Password?
+          Reset Password
         </button>
       </Form>
     </template>

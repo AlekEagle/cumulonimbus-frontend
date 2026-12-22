@@ -14,7 +14,10 @@
     <template v-if="!utilities.errored">
       <LoadingMessage spinner v-if="utilities.loading" />
       <div v-else>
-        <p>Current Log Level: <code v-text="utilities.logLevelData!.name" /></p>
+        <p
+          >Current Log Level:
+          <Code inline :raw-text="utilities.logLevelData!.name"
+        /></p>
         <Select v-model="dummyLogLevel" name="logLevel">
           <option
             v-for="logLevel in Cumulonimbus.LogLevel"
@@ -49,6 +52,7 @@
 
 <script lang="ts" setup>
   // Vue Components
+  import Code from '&/Code.vue';
   import FormModal from '&/FormModal.vue';
   import LoadingMessage from '&/LoadingMessage.vue';
   import Select from '&/Select.vue';

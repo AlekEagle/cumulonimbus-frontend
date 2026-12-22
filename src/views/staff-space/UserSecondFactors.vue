@@ -82,27 +82,29 @@
     <template v-if="!!secondFactors.selectedSecondFactor">
       <span class="sb-code-label">
         <p>Type:</p>
-        <code v-text="secondFactors.selectedSecondFactor.type" />
+        <Code inline :raw-text="secondFactors.selectedSecondFactor.type" />
       </span>
       <span class="sb-code-label">
         <p>Registered:</p>
-        <code
-          v-text="
+        <Code
+          inline
+          :raw-text="
             toDateString(new Date(secondFactors.selectedSecondFactor.createdAt))
           "
         />
       </span>
       <span class="sb-code-label">
         <p>Updated:</p>
-        <code
-          v-text="
+        <Code
+          inline
+          :raw-text="
             toDateString(new Date(secondFactors.selectedSecondFactor.updatedAt))
           "
         />
       </span>
       <span class="sb-code-label">
         <p>Last Used:</p>
-        <code v-text="secondFactors.selectedFactorFuzzyLastUsedAt" />
+        <Code inline>{{ secondFactors.selectedFactorFuzzyLastUsedAt }}</Code>
       </span>
     </template>
     <LoadingMessage spinner v-else />
@@ -117,8 +119,8 @@
   >
     <p>
       Are you sure you want to delete the second factor
-      <code v-text="secondFactors.selectedSecondFactor?.name" />? This action
-      cannot be undone.
+      <Code inline :raw-text="secondFactors.selectedSecondFactor?.name" />? This
+      action cannot be undone.
     </p>
     <input
       hidden

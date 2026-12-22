@@ -131,7 +131,8 @@
   >
     <p>Are you sure you want to delete this file?</p>
     <p>
-      <code>{{ file.data!.id }}</code> will be lost forever! (A long time!)
+      <Code inline :raw-text="file.data!.id" /> will be lost forever! (A long
+      time!)
     </p>
   </ConfirmModal>
   <FormModal ref="renameFileModal" @submit="renameFile" title="Rename File">
@@ -141,7 +142,7 @@
     </p>
     <strong
       >This does not affect the name the file is saved as, it will forever be
-      <code v-text="file.data!.id"
+      <Code inline :raw-text="file.data!.id"
     /></strong>
     <br />
     <input

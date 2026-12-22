@@ -15,9 +15,9 @@
       </ol>
       <p>
         This document describes the usage of Cumulonimbus (which from here on
-        out may be referred to as <code>We</code>, <code>Us</code>, and/or
-        <code>the Service</code>) allowed. By using the Service You are agreeing
-        to these terms.
+        out may be referred to as <Code inline>We</Code>,
+        <Code inline>Us</Code>, and/or <Code inline>the Service</Code>) allowed.
+        By using the Service You are agreeing to these terms.
         <strong>
           THIS SERVICE IS PROVIDED AS-IS WITH ABSOLUTELY NO WARRANTY IN ANY WAY,
           SHAPE, OR FORM. WE ARE NOT RESPONSIBLE FOR ANY LOSS OF DATA. FAILURE
@@ -90,6 +90,20 @@
     >
   </div>
 </template>
+
+<script lang="ts" setup>
+  // Vue Components
+  import Code from '&/Code.vue';
+
+  // In-House Modules
+  // No In-House Modules to import here.
+
+  // Store Modules
+  // No Store Modules to import here.
+
+  // External Modules
+  // No External Modules to import here.
+</script>
 
 <style scoped>
   p {

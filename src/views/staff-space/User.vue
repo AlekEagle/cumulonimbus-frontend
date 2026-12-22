@@ -21,6 +21,13 @@
           :disabled="!otherUser.data"
         />
         <button
+          title="Choose which emails Cumulonimbus sends this user."
+          :disabled="!otherUser.data"
+          @click="emailPrefsModal!.show()"
+        >
+          Email Preferences
+        </button>
+        <button
           class="dangerous"
           title="Sign this user out everywhere"
           :disabled="!otherUser.data"
@@ -254,7 +261,7 @@
     <p>
       Are you sure you want to
       {{ otherUser.data?.verifiedAt ? 'unverify' : 'verify' }}
-      <code v-text="otherUser.data?.username" />'s email?
+      <Code inline :raw-text="otherUser.data?.username" />'s email?
     </p>
     <br />
     <input
@@ -281,7 +288,7 @@
   >
     <p>
       Are you sure you want to send a verification email to
-      <code v-text="otherUser.data?.username" />?
+      <Code inline :raw-text="otherUser.data?.username" />?
     </p>
     <p>If they have already requested one, it will be invalidated.</p>
   </ConfirmModal>
@@ -340,7 +347,7 @@
   >
     <p>
       Are you sure you want to {{ otherUser.data?.staff ? 'revoke' : 'grant' }}
-      <code v-text="otherUser.data?.username" /> staff status?
+      <Code inline :raw-text="otherUser.data?.username" /> staff status?
     </p>
     <br />
     <input
@@ -368,8 +375,7 @@
     <p>
       Are you sure you want to
       {{ otherUser.data?.bannedAt ? 'unban' : 'ban' }}
-      <code>{{ otherUser.data?.username }}</code
-      >?
+      <Code inline :raw-text="otherUser.data?.username" />?
     </p>
     <textarea
       v-if="!otherUser.data?.bannedAt"
@@ -402,7 +408,7 @@
   >
     <p>
       Are you sure you want to sign
-      <code v-text="otherUser.data?.username" /> out everywhere?
+      <Code inline :raw-text="otherUser.data?.username" /> out everywhere?
     </p>
     <br />
     <input
@@ -429,7 +435,7 @@
   >
     <p>
       Are you sure you want to initiate the deletion of
-      <code v-text="otherUser.data?.username" />'s files?
+      <Code inline :raw-text="otherUser.data?.username" />'s files?
     </p>
     <p>Once initiated, the deletion process cannot be undone.</p>
     <p>
@@ -460,11 +466,11 @@
   >
     <p>
       Are you sure you want to initiate the deletion of
-      <code v-text="otherUser.data?.username" />'s account?
+      <Code inline :raw-text="otherUser.data?.username" />'s account?
     </p>
     <p>
-      This will delete all of <code v-text="otherUser.data?.username" />'s files
-      and account.
+      This will delete all of
+      <Code inline :raw-text="otherUser.data?.username" />'s files and account.
     </p>
     <p>Once initiated, the deletion process cannot be undone.</p>
     <p>
@@ -487,6 +493,55 @@
       :disabled="otherUser.loading"
     />
   </FormModal>
+  <Modal dismissible title="Email Preferences" ref="emailPrefsModal">
+    <p>
+      Choose which emails Cumulonimbus sends
+      <Code inline :raw-text="otherUser.data?.username" />.
+    </p>
+    <br />
+    <Switch
+      v-for="pref in emailPreferences"
+      :key="pref.flag"
+      :title="pref.description"
+      :checked="isEmailPreferenceEnabled(pref.flag)"
+      :disabled="selectedEmailPreference !== null || otherUser.loading"
+      @defer="
+        (_, cancelDefer) => handleEmailPreferenceToggle(pref, cancelDefer)
+      "
+    >
+      {{ pref.label }}
+    </Switch>
+  </Modal>
+  <FormModal
+    ref="emailPreferencePasswordModal"
+    title="Toggle Email Preference?"
+    :disabled="otherUser.loading"
+    @submit="commitEmailPreferenceToggle"
+    @cancel="cancelEmailPreferenceToggle"
+  >
+    <p>
+      {{ selectedEmailPreferenceEnabled ? 'Disabling' : 'Enabling' }}
+      <Code :raw-text="selectedEmailPreference?.label ?? ''" inline /> for
+      <Code inline :raw-text="otherUser.data?.username" />.
+    </p>
+    <br />
+    <p>Please enter your password to confirm this action.</p>
+    <input
+      hidden
+      type="text"
+      autocomplete="username"
+      disabled
+      :value="user.account?.user.username"
+    />
+    <input
+      type="password"
+      placeholder="Your Password"
+      name="password"
+      required
+      autocomplete="off"
+      :disabled="otherUser.loading"
+    />
+  </FormModal>
 </template>
 
 <script lang="ts" setup>
@@ -498,13 +553,16 @@
   import InfoBoxLine from '&/InfoBoxLine.vue';
   import InfoBoxView from '&/InfoBoxView.vue';
   import LoadingMessage from '&/LoadingMessage.vue';
+  import Modal from '&/Modal.vue';
   import RouterButton from '&/RouterButton.vue';
   import Separator from '&/Separator.vue';
   import SideDrawer from '&/SideDrawer.vue';
+  import Switch from '&/Switch.vue';
 
   // In-House Modules
   import useBackWithFallback from '#/useBackWithFallback.js';
   import toDateString from '#/toDateString.js';
+  import Cumulonimbus from 'cumulonimbus-wrapper';
 
   // Store Modules
   import { userStore } from '$/user.js';
@@ -532,7 +590,133 @@
     changeBanModal = ref<InstanceType<typeof FormModal>>(),
     signOutModal = ref<InstanceType<typeof ConfirmModal>>(),
     deleteUserFilesModal = ref<InstanceType<typeof FormModal>>(),
-    deleteUserModal = ref<InstanceType<typeof FormModal>>();
+    deleteUserModal = ref<InstanceType<typeof FormModal>>(),
+    emailPrefsModal = ref<InstanceType<typeof Modal>>(),
+    emailPreferencePasswordModal = ref<InstanceType<typeof FormModal>>();
+
+  interface EmailPreference {
+    flag: Cumulonimbus.NotificationPreferenceFlags;
+    label: string;
+    description: string;
+  }
+
+  const emailPreferences: EmailPreference[] = [
+      {
+        flag: Cumulonimbus.NotificationPreferenceFlags.NEW_LOGIN,
+        label: 'New Login',
+        description:
+          'Receive an email when a new login to their account is detected.',
+      },
+      {
+        flag: Cumulonimbus.NotificationPreferenceFlags.NEW_SCOPED_SESSION,
+        label: 'New Scoped Session',
+        description:
+          'Receive an email when a new scoped session is created for their account.',
+      },
+      {
+        flag: Cumulonimbus.NotificationPreferenceFlags.NEW_SECOND_FACTOR,
+        label: 'New Second Factor',
+        description:
+          'Receive an email when a new second factor is added to their account.',
+      },
+      {
+        flag: Cumulonimbus.NotificationPreferenceFlags.DELETED_SECOND_FACTOR,
+        label: 'Deleted Second Factor',
+        description:
+          'Receive an email when a second factor is deleted from their account.',
+      },
+      {
+        flag: Cumulonimbus.NotificationPreferenceFlags.NEW_BACKUP_CODES,
+        label: 'New Backup Codes',
+        description:
+          'Receive an email when new backup codes are generated for their account.',
+      },
+      {
+        flag: Cumulonimbus.NotificationPreferenceFlags.PASSWORD_RESET_REQUEST,
+        label: 'Password Reset Request',
+        description:
+          'Receive an email when a password reset is requested for their account. Disabling this will disable password reset requests unless their account is in lockdown.',
+      },
+      {
+        flag: Cumulonimbus.NotificationPreferenceFlags.USERNAME_CHANGED,
+        label: 'Username Changed',
+        description: 'Receive an email when their username is changed.',
+      },
+      {
+        flag: Cumulonimbus.NotificationPreferenceFlags.EMAIL_CHANGED,
+        label: 'Email Changed',
+        description:
+          'Receive an email at their old email address when their email address is changed.',
+      },
+      {
+        flag: Cumulonimbus.NotificationPreferenceFlags.PASSWORD_CHANGED,
+        label: 'Password Changed',
+        description: 'Receive an email when their password is changed.',
+      },
+    ],
+    selectedEmailPreference = ref<EmailPreference | null>(null),
+    // The state of the selected preference when it was toggled.
+    selectedEmailPreferenceEnabled = ref(false),
+    cancelDeferFunc = ref<() => void>();
+
+  function isEmailPreferenceEnabled(
+    flag: Cumulonimbus.NotificationPreferenceFlags,
+  ): boolean {
+    return ((otherUser.data?.notificationPreferences ?? 511) & flag) === flag;
+  }
+
+  function handleEmailPreferenceToggle(
+    pref: EmailPreference,
+    cancelDefer: () => void,
+  ) {
+    selectedEmailPreference.value = pref;
+    selectedEmailPreferenceEnabled.value = isEmailPreferenceEnabled(pref.flag);
+    cancelDeferFunc.value = cancelDefer;
+    emailPreferencePasswordModal.value?.show();
+  }
+
+  async function commitEmailPreferenceToggle({
+    password,
+  }: {
+    password: string;
+  }) {
+    if (!selectedEmailPreference.value) {
+      toast.clientError();
+      cancelEmailPreferenceToggle();
+      return;
+    }
+    const pref = selectedEmailPreference.value,
+      enabled = selectedEmailPreferenceEnabled.value;
+    try {
+      if (
+        await otherUser.setNotificationPreference(pref.flag, !enabled, password)
+      ) {
+        toast.show(
+          (enabled ? 'Disabled ' : 'Enabled ') +
+            pref.label +
+            ' emails for ' +
+            otherUser.data?.username +
+            '.',
+        );
+        emailPreferencePasswordModal.value?.hide();
+        cancelDeferFunc.value = undefined;
+        selectedEmailPreference.value = null;
+      }
+    } catch (error) {
+      console.error(error);
+      toast.clientError();
+      cancelEmailPreferenceToggle();
+      emailPreferencePasswordModal.value?.hide();
+    }
+  }
+
+  function cancelEmailPreferenceToggle() {
+    if (cancelDeferFunc.value) {
+      cancelDeferFunc.value();
+      cancelDeferFunc.value = undefined;
+    }
+    selectedEmailPreference.value = null;
+  }
 
   const domain = computed(() =>
     otherUser.data

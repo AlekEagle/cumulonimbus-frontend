@@ -86,6 +86,24 @@ export const router = createRouter({
       },
       meta: {},
     },
+    // Account Lockdown page route
+    {
+      path: '/auth/lockdown',
+      name: 'account-lockdown',
+      components: {
+        header: () => import('@/views/AccountLockdown.vue'),
+      },
+      meta: {},
+    },
+    // Account Rollback page route
+    {
+      path: '/auth/rollback',
+      name: 'account-rollback',
+      components: {
+        header: () => import('@/views/AccountRollback.vue'),
+      },
+      meta: {},
+    },
     // Email Verification page route
     {
       path: '/verify',

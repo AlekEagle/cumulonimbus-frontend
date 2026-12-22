@@ -6,7 +6,7 @@
         name="username"
         autocomplete="username"
         readonly
-        :value.attr="route.query.username"
+        :value="username"
       />
       <br />
       <input
@@ -26,6 +26,8 @@
         required
       />
       <br />
+      <Checkmark name="revokeSessions">Revoke all other sessions</Checkmark>
+      <br />
       <button :disabled="processing">Reset Password</button>
     </Form>
   </EmphasizedBox>
@@ -33,11 +35,12 @@
 
 <script lang="ts" setup>
   // Vue Components
+  import Checkmark from '&/Checkmark.vue';
   import EmphasizedBox from '&/EmphasizedBox.vue';
   import Form from '&/Form.vue';
 
   // In-House Modules
-  // No In-House Modules to import here.
+  import parseHash from '#/parseHash.js';
 
   // Store Modules
   import { toastStore, ToastType } from '$/toast.js';
@@ -45,18 +48,20 @@
 
   // External Modules
   import { ref, onMounted } from 'vue';
-  import { useRouter, useRoute } from 'vue-router';
+  import { useRouter } from 'vue-router';
 
   const user = userStore(),
     router = useRouter(),
-    route = useRoute(),
     processing = ref(false),
-    toast = toastStore();
+    toast = toastStore(),
+    username = ref(''),
+    token = ref('');
 
   async function performPasswordReset(data: {
     username: string;
     password: string;
     passwordConfirmation: string;
+    revokeSessions: boolean;
   }) {
     if (data.password !== data.passwordConfirmation) {
       toast.show("Your passwords don't match!", ToastType.WARNING);
@@ -66,8 +71,9 @@
     processing.value = true;
     try {
       const res = await user.performPasswordReset(
-        route.query.token as string,
+        token.value,
         data.password,
+        data.revokeSessions,
       );
       if (res) {
         toast.show(
@@ -78,7 +84,7 @@
           name: 'auth',
           hash: '#login',
           query: {
-            username: route.query.username as string,
+            username: username.value,
           },
         });
       }
@@ -91,7 +97,11 @@
   }
 
   onMounted(() => {
-    if (!route.query.token || !route.query.username) {
+    // Pull username and token from hash
+    const hash = parseHash();
+    if (hash.username) username.value = hash.username;
+    if (hash.token) token.value = hash.token;
+    if (!token.value || !username.value) {
       toast.show(
         'The link you opened seems to be missing some information, try requesting another password reset link.',
         ToastType.WARNING,

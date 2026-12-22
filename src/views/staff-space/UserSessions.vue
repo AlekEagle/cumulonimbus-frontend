@@ -89,17 +89,21 @@
     <template v-if="!!sessions.selectedSession">
       <span class="sb-code-label">
         <p>Created:</p>
-        <code
-          v-text="toDateString(new Date(sessions.selectedSession.createdAt))"
+        <Code
+          inline
+          :raw-text="toDateString(new Date(sessions.selectedSession.createdAt))"
         />
       </span>
       <span class="sb-code-label">
         <p>Expires:</p>
-        <code v-text="toDateString(new Date(sessions.selectedSession.exp))" />
+        <Code
+          inline
+          :raw-text="toDateString(new Date(sessions.selectedSession.exp))"
+        />
       </span>
       <span class="sb-code-label">
         <p>Used:</p>
-        <code v-text="sessions.selectedSessionFuzzyUsedAt" />
+        <Code inline :raw-text="sessions.selectedSessionFuzzyUsedAt" />
       </span>
       <p v-if="!sessions.selectedSessionPermissions">
         <strong>This session is a standard browser session.</strong>
@@ -108,7 +112,10 @@
         <p>
           <strong>Permissions:</strong>
         </p>
-        <code v-text="sessions.selectedSessionPermissions.join(', ')" />
+        <Code
+          inline
+          :raw-text="sessions.selectedSessionPermissions.join(', ')"
+        />
         <br />
       </template>
       <p>If you delete this session, they will have to sign back in.</p>
@@ -125,8 +132,9 @@
   >
     <p
       >Enter a new name for
-      <code
-        v-text="
+      <Code
+        inline
+        :raw-text="
           sessions.selectedSession
             ? sessions.selectedSession.name
             : 'Loading...'

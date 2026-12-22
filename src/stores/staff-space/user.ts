@@ -1097,6 +1097,103 @@ export const otherUserStore = defineStore('staff-space-user', () => {
     }
   }
 
+  async function setNotificationPreference(
+    preference: Cumulonimbus.NotificationPreferenceFlags,
+    enabled: boolean,
+    password: string,
+  ): Promise<boolean> {
+    if (user.client === null) return false;
+    errored.value = false;
+    loading.value = true;
+    try {
+      const result = await (enabled
+        ? user.client!.enableUserNotificationPreference(
+            data.value!.id,
+            preference,
+            password,
+          )
+        : user.client!.disableUserNotificationPreference(
+            data.value!.id,
+            preference,
+            password,
+          ));
+      data.value = result.result;
+    } catch (error) {
+      // Pass our error to the default error handler and check if it was handled.
+      switch (await defaultErrorHandler(error, router)) {
+        case 'OK':
+          errored.value = true;
+          // If the error was handled, return false to signify that the error was successfully handled, but the overall request failed.
+          return false;
+        case 'SECOND_FACTOR_CHALLENGE_REQUIRED':
+          const SFR = await secondFactorChallenger.startChallenge(
+            error as Cumulonimbus.SecondFactorChallengeRequiredError,
+          );
+
+          if (SFR === null) {
+            return false;
+          }
+
+          try {
+            const result = await (enabled
+              ? user.client!.enableUserNotificationPreference(
+                  data.value!.id,
+                  preference,
+                  SFR,
+                )
+              : user.client!.disableUserNotificationPreference(
+                  data.value!.id,
+                  preference,
+                  SFR,
+                ));
+            data.value = result.result;
+            return true;
+          } catch (error) {
+            errored.value = true;
+            // Pass our error to the default error handler and check if it was handled.
+            switch (await defaultErrorHandler(error, router)) {
+              case 'OK':
+                // If the error was handled, return false to signify that the error was successfully handled, but the overall request failed.
+                return false;
+              case 'NOT_HANDLED':
+                // Handle special cases.
+                switch ((error as Cumulonimbus.ResponseError).code) {
+                  case 'INVALID_USER_ERROR':
+                    toast.show('User not found.');
+                    return false;
+                  default:
+                    // If it still wasn't handled, throw the error.
+                    throw error;
+                }
+              case 'NOT_RESPONSE_ERROR':
+              default:
+                // If the error wasn't handled, throw it.
+                throw error;
+            }
+          }
+        case 'NOT_HANDLED':
+          errored.value = true;
+          // Handle special cases.
+          switch ((error as Cumulonimbus.ResponseError).code) {
+            case 'INVALID_USER_ERROR':
+              toast.show('User not found.');
+              return false;
+            default:
+              // If it still wasn't handled, throw the error.
+              throw error;
+          }
+        case 'NOT_RESPONSE_ERROR':
+        default:
+          errored.value = true;
+          // If the error wasn't handled, throw it.
+          throw error;
+      }
+    } finally {
+      loading.value = false;
+    }
+    return true;
+  }
+
   return {
     data,
     errored,
@@ -1116,5 +1213,6 @@ export const otherUserStore = defineStore('staff-space-user', () => {
     deleteAllSessions,
     deleteAllFiles,
     deleteUser,
+    setNotificationPreference,
   };
 });

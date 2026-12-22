@@ -96,7 +96,7 @@
     confirm-button="Edit"
   >
     <template v-if="selectedInstruction">
-      <code v-text="selectedInstruction.name" />
+      <Code inline :raw-text="selectedInstruction.name" />
       <p>{{ selectedInstruction.description }}</p>
     </template>
     <LoadingMessage spinner v-else />
@@ -127,6 +127,7 @@
 
 <script lang="ts" setup>
   // Vue Components
+  import Code from '&/Code.vue';
   import Checkmark from '&/Checkmark.vue';
   import ConfirmModal from '&/ConfirmModal.vue';
   import FormModal from '&/FormModal.vue';
